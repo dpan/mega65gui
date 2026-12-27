@@ -677,42 +677,6 @@ public class CoreSdFilesTests : IDisposable
         Assert.Equal(3, f.FileCount);
     }
 
-    /// <summary>The card inside the MEGA65 as an in-memory folder tree.</summary>
-    private sealed class FakeTree(bool corrupt = false) : ICardTree
-    {
-        public Dictionary<string, byte[]> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public HashSet<string> Dirs { get; } = new(StringComparer.OrdinalIgnoreCase) { "" };
-        public List<string> Made { get; } = [];
-        public string Description => "fake";
-        public Task<IReadOnlyList<RemoteEntry>?> ListAsync(string dir, CancellationToken ct)
-        {
-            if (!Dirs.Contains(dir)) return Task.FromResult<IReadOnlyList<RemoteEntry>?>(null);
-            string Child(string p) => p[(dir.Length == 0 ? 0 : dir.Length + 1)..];
-            bool In(string p) => (dir.Length == 0 ? !p.Contains('/') : p.StartsWith(dir + "/", StringComparison.OrdinalIgnoreCase) && !Child(p).Contains('/')) && p.Length > 0;
-            var list = Dirs.Where(In).Select(d => new RemoteEntry(Child(d).ToUpperInvariant(), Child(d), 0, true))
-                .Concat(Files.Where(f => In(f.Key)).Select(f => new RemoteEntry(Child(f.Key).ToUpperInvariant(), Child(f.Key), f.Value.Length, false))).ToList();
-            return Task.FromResult<IReadOnlyList<RemoteEntry>?>(list);
-        }
-        public Task MakeDirectoryAsync(string parent, string name, CancellationToken ct)
-        {
-            var d = parent.Length == 0 ? name : parent + "/" + name;
-            Dirs.Add(d); Made.Add(d);
-            return Task.CompletedTask;
-        }
-        public Task UploadAsync(string localPath, string dir, string name, CancellationToken ct)
-        {
-            Files[(dir.Length == 0 ? "" : dir + "/") + name] = File.ReadAllBytes(localPath);
-            return Task.CompletedTask;
-        }
-        public Task DownloadAsync(string dir, RemoteEntry entry, string localPath, CancellationToken ct)
-        {
-            var d = (byte[])Files[(dir.Length == 0 ? "" : dir + "/") + entry.Name].Clone();
-            if (corrupt) d[0] ^= 1;
-            File.WriteAllBytes(localPath, d);
-            return Task.CompletedTask;
-        }
-    }
-
     private string Stage()
     {
         var stage = Path.Combine(_tmp.Path, "stage");
@@ -728,7 +692,7 @@ public class CoreSdFilesTests : IDisposable
     [Fact]
     public async Task Copies_a_folder_tree_to_the_card_keeping_its_layout_and_backing_up_replacements()
     {
-        var card = new FakeTree();
+        var card = new MemoryCardTree();
         card.Dirs.Add("vixen-32");
         card.Files["vixen-32/BOOT.BIN"] = "boot v1"u8.ToArray();
         card.Files["vixen-32/README.TXT"] = "hi"u8.ToArray();
@@ -753,7 +717,7 @@ public class CoreSdFilesTests : IDisposable
     [Fact]
     public async Task Creates_missing_folders_and_reports_a_bad_read_back()
     {
-        var card = new FakeTree(corrupt: true);
+        var card = new MemoryCardTree(corrupt: true);
         var sync = new CardTreeSync(card);
         var (plan, backup) = await sync.PlanAsync(Stage(), Path.Combine(_tmp.Path, "backups"));
         Assert.All(plan.Items, i => Assert.Equal(SyncAction.Add, i.Action));

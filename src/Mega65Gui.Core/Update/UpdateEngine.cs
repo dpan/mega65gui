@@ -227,6 +227,13 @@ public sealed class UpdateEngine(
             var coreDir = Path.GetDirectoryName(coreFile)!;
             var coreRel = Path.GetFileName(coreFile);
             stagedCore = coreRel;
+            void RecordStaging(SyncResult result, string action)
+            {
+                _report.CoreStaging = result;
+                Set(9, result.AllSucceeded ? StepStatus.Done : StepStatus.Failed,
+                    result.AllSucceeded ? $"{coreRel} {action} and verified." : result.Results[0].Message ?? "Failed");
+            }
+
             if (remote is null)
             {
                 var corePlan = await new SdSyncPlanner().PlanAsync(coreDir, o.SdCardPath, null, ct);
@@ -237,8 +244,7 @@ public sealed class UpdateEngine(
                 else if (await gate.ConfirmAsync("Stage core", $"Copy {coreRel} to the root of the SD card so MEGAFLASH can install it?", ct))
                 {
                     var r = await new SdSyncExecutor().ApplyAsync(corePlan, new HashSet<string> { coreRel }, paths.Backups, log, ct);
-                    _report.CoreStaging = r;
-                    Set(9, r.AllSucceeded ? StepStatus.Done : StepStatus.Failed, r.AllSucceeded ? $"{coreRel} copied and verified." : r.Results[0].Message ?? "Failed");
+                    RecordStaging(r, "copied");
                 }
                 else { stagedCore = null; Set(9, StepStatus.Skipped, "Declined by user."); }
             }
@@ -256,8 +262,7 @@ public sealed class UpdateEngine(
                     var item = new SyncItem(coreRel, SyncAction.Add, size, null, await Hashing.Sha256FileAsync(coreFile, ct), null);
                     var corePlan = new SyncPlan(coreDir, remote.Description, [item], [], DateTimeOffset.Now);
                     var r = await remote.ApplyAsync(corePlan, new HashSet<string> { coreRel }, paths.Backups, log, ct);
-                    _report.CoreStaging = r;
-                    Set(9, r.AllSucceeded ? StepStatus.Done : StepStatus.Failed, r.AllSucceeded ? $"{coreRel} uploaded and verified." : r.Results[0].Message ?? "Failed");
+                    RecordStaging(r, "uploaded");
                 }
                 else { stagedCore = null; Set(9, StepStatus.Skipped, "Declined by user."); }
             }

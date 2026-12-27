@@ -70,6 +70,14 @@ public sealed class UpdateEngineTests : IDisposable
         File.WriteAllText(Path.Combine(Card, "MYGAME.D81"), "mine");
     }
 
+    private void AssertUpdatedCard()
+    {
+        Assert.Equal("freezer v2", File.ReadAllText(Path.Combine(Card, "FREEZER.M65")));
+        Assert.Equal("ethload", File.ReadAllText(Path.Combine(Card, "ETHLOAD.M65")));
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(Card, "MYGAME.D81")));
+        Assert.Equal("R6 CORE", File.ReadAllText(Path.Combine(Card, "mega65r6-20250919.07-r-0.97.2-03b24c6.cor")));
+    }
+
     [Fact]
     public async Task FullRunUpdatesCardStagesCoreAndGuidesFlash()
     {
@@ -81,11 +89,8 @@ public sealed class UpdateEngineTests : IDisposable
 
         Assert.Equal(new Version(0, 97, 2), report.Release!.Info.Release);
         Assert.Equal(CoreComparison.UpdateAvailable, report.Core);
-        Assert.Equal("freezer v2", File.ReadAllText(Path.Combine(Card, "FREEZER.M65")));
-        Assert.Equal("ethload", File.ReadAllText(Path.Combine(Card, "ETHLOAD.M65")));
-        Assert.Equal("mine", File.ReadAllText(Path.Combine(Card, "MYGAME.D81")));
+        AssertUpdatedCard();
         Assert.False(File.Exists(Path.Combine(Card, "HICKUP.M65")));
-        Assert.Equal("R6 CORE", File.ReadAllText(Path.Combine(Card, "mega65r6-20250919.07-r-0.97.2-03b24c6.cor")));
         Assert.Contains(report.Steps, s => s.Number == 7 && s.Detail.Contains("1 file(s) backed up"));
         Assert.Equal(StepStatus.NeedsUser, report.Steps.Single(s => s.Number == 10).Status);
         Assert.Equal(StepStatus.Done, report.Steps.Single(s => s.Number == 11).Status);
@@ -127,10 +132,7 @@ public sealed class UpdateEngineTests : IDisposable
 
         var report = await engine.RunAsync(new UpdateOptions("", ConnectionTarget.Serial("COM3"), CardInDevice: true));
 
-        Assert.Equal("freezer v2", File.ReadAllText(Path.Combine(Card, "FREEZER.M65")));
-        Assert.Equal("ethload", File.ReadAllText(Path.Combine(Card, "ETHLOAD.M65")));
-        Assert.Equal("mine", File.ReadAllText(Path.Combine(Card, "MYGAME.D81")));
-        Assert.Equal("R6 CORE", File.ReadAllText(Path.Combine(Card, "mega65r6-20250919.07-r-0.97.2-03b24c6.cor")));
+        AssertUpdatedCard();
         Assert.Equal(StepStatus.Done, report.Steps.Single(s => s.Number == 11).Status);
         Assert.Contains("uploaded file(s) were read back", report.Steps.Single(s => s.Number == 11).Detail);
         Assert.Equal(2, card.Uploads); // system files, then the core
