@@ -31,6 +31,21 @@
                 </Expander>
             </StackPanel>
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
+            <Expander DockPanel.Dock="Bottom" Margin="0,4,0,0" HorizontalAlignment="Stretch"
+                      Visibility="{Binding LatestActivity, Converter={StaticResource NullToCollapsed}}">
+              <Expander.Header>
+                <TextBlock Text="{Binding LatestActivity}" TextTrimming="CharacterEllipsis" MaxWidth="580" />
+              </Expander.Header>
+              <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Log}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Margin="4,1"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Expander>
 
             <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
                 <Grid>

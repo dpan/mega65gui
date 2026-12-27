@@ -38,6 +38,15 @@ public sealed partial class UpdateViewModel : PageViewModel
         new(UpdateEngine.StepTitles.Select((t, i) => new StepRow(i + 1, t)));
 
     public ObservableCollection<string> Log { get; } = [];
+    [ObservableProperty] private string? _latestActivity;
+
+    private void AddActivity(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line)) return;
+        LatestActivity = line.Trim();
+        Log.Insert(0, LatestActivity);
+        if (Log.Count > 500) Log.RemoveAt(Log.Count - 1);
+    }
 
     public sealed record ModelChoice(string Label, HardwareModel? Model);
 
@@ -191,6 +200,7 @@ public sealed partial class UpdateViewModel : PageViewModel
         await services.ReleasePortAsync();
         foreach (var s in Steps) { s.Status = StepStatus.Pending; s.Detail = ""; }
         Log.Clear();
+        LatestActivity = null;
         ReportPath = null;
         _cts = new CancellationTokenSource();
 
@@ -202,7 +212,7 @@ public sealed partial class UpdateViewModel : PageViewModel
             row.Status = rec.Status;
             row.Detail = rec.Detail;
         });
-        var log = new Progress<string>(l => { Log.Add(l); if (Log.Count > 500) Log.RemoveAt(0); });
+        var log = new Progress<string>(AddActivity);
 
         await GuardAsync(async () =>
         {
