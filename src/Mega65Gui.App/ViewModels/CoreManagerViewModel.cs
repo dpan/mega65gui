@@ -823,7 +823,9 @@ public sealed partial class CoreManagerViewModel : PageViewModel
     [RelayCommand]
     private Task RefreshCardAsync() => RunAsync("Listing cores on the SD card", usesDevice: CardInDevice, async ct =>
     {
+        SelectedCardCore = null;
         CardRows.Clear();
+        CardInfo = "Core locations: card root and /CORE.";
         var entries = library.Entries;
         var (model, source) = Machine;
         if (CardInDevice)
@@ -834,30 +836,30 @@ public sealed partial class CoreManagerViewModel : PageViewModel
             if (!await EnsureMega65CoreAsync(ct)) return;
             target = services.Connection!;
             await services.ReleasePortAsync();
-            var listing = await new Mega65FtpCard(commands, target).ListRootAsync(ct);
-            foreach (var f in listing.Where(f => !f.IsDirectory && f.Name.EndsWith(".cor", StringComparison.OrdinalIgnoreCase)))
+            await using var session = await commands.OpenFtpSessionAsync(target, ct);
+            var listing = await CardCoreFiles.RemoteAsync(session, ct);
+            foreach (var (cardPath, f) in listing)
             {
                 var match = entries.FirstOrDefault(e => string.Equals(CoreStaging.CardFileName(e), f.Name, StringComparison.OrdinalIgnoreCase) && e.Size == f.Size);
-                CardRows.Add(new CardCoreRow(f.Name, f.Size, "Header not read: the card is inside the MEGA65",
+                CardRows.Add(new CardCoreRow(cardPath, f.Size, "Header not read: the card is inside the MEGA65",
                     match is null ? "Not in library" : $"Same name and size as \"{match.DisplayName}\"",
                     match is null ? null : CoreTargets.Check(match.Identity, model, source).Result, null));
             }
-            CardInfo = $"{CardRows.Count} core file(s) in the root of the card inside the MEGA65.";
         }
         else
         {
             if (string.IsNullOrWhiteSpace(SdCardPath) || !Directory.Exists(SdCardPath)) { CardInfo = "Choose the SD card's folder first."; return; }
             var rows = await Task.Run(() => ReadLocalCard(SdCardPath, entries, model, source, ct), ct);
             foreach (var r in rows) CardRows.Add(r);
-            CardInfo = $"{CardRows.Count} core file(s) in the root of {SdCardPath}.";
         }
+        CardInfo = $"{CardRows.Count} core file(s) found. Checked the card root and /CORE if present.";
         CardInfo += " Cores on the card are only stored there: MEGAFLASH must write one into a flash slot before the MEGA65 can start it.";
     });
 
     private static List<CardCoreRow> ReadLocalCard(string root, IReadOnlyList<CoreLibraryEntry> entries, HardwareModel model, Provenance source, CancellationToken ct)
     {
         var rows = new List<CardCoreRow>();
-        foreach (var f in new DirectoryInfo(root).EnumerateFiles("*.cor").OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var (cardPath, f) in CardCoreFiles.Local(root))
         {
             ct.ThrowIfCancellationRequested();
             try
@@ -867,11 +869,11 @@ public sealed partial class CoreManagerViewModel : PageViewModel
                 var sha = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(data));
                 var match = entries.FirstOrDefault(e => e.Id == sha);
                 var verdict = CoreTargets.Check(CoreIdentity.FromCore(info), model, source);
-                rows.Add(new CardCoreRow(f.Name, f.Length,
+                rows.Add(new CardCoreRow(cardPath, f.Length,
                     $"{info.CoreName} {info.CoreVersion} · for {CoreManagerText.BoardLabel(info.Target)} · {(info.IsValid ? "CRC OK" : "CRC FAILED")}",
                     match is null ? "Not in library" : $"In library as \"{match.DisplayName}\"", verdict.Result, f.FullName));
             }
-            catch (InvalidDataException e) { rows.Add(new CardCoreRow(f.Name, f.Length, e.Message, "", CompatibilityResult.Incompatible, null)); }
+            catch (InvalidDataException e) { rows.Add(new CardCoreRow(cardPath, f.Length, e.Message, "", CompatibilityResult.Incompatible, null)); }
         }
         return rows;
     }
