@@ -28,14 +28,7 @@
             <TextBlock Style="{StaticResource PageSubtitle}"
                        Text="Keep a library of FPGA cores, find more on the Filehost, run one now over USB/JTAG, start a flash slot, or stage a core for MEGAFLASH."/>
             <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Library"/><Run Text=" – Add .cor and .bit files (or a .zip/.7z that contains them) with Add cores or by dropping them on the list. Each file is checked and stored once; favourites, categories, tags, notes and artwork are yours to set."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Compatible"/><Run Text=" – Only when the core's header names the same board the MEGA65 reports. A .bit file does not say which board it is for, so it shows as Not confirmed; boards named in a file name are hints, never proof."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Run now (temporary)"/><Run Text=" – Loads the core into the FPGA over USB/JTAG with m65 (a .cor through the .bit it contains; a .bit only after you set its board). Nothing is written to flash and the MEGA65 goes back to its normal core when switched off."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Flash slots"/><Run Text=" – Restarts the MEGA65 from a core already in a slot. This app cannot read what a slot holds; the notes there are your own."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Install to a flash slot"/><Run Text=" – Copies the .cor to the SD card (you approve the change; anything replaced is backed up and the copy is verified). You then install it with MEGAFLASH on the MEGA65. Storing a core on the card does not make it startable."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Filehost"/><Run Text=" – Alternate, arcade and official cores from files.mega65.org. Downloads are checked and added to the library, and the library shows when a newer version is published."/></TextBlock>
-                </StackPanel>
+                <ItemsControl ItemsSource="{x:Static vm:PageHelp.CoreManager}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
             </Expander>
         </StackPanel>
 
@@ -102,9 +95,7 @@
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
                 <Expander Header="Operation log" Margin="0,4,0,0">
                     <ListBox x:Name="LogList" ItemsSource="{Binding Log}" Height="120" FontFamily="Cascadia Mono, Consolas" FontSize="11"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ListBox.ItemTemplate>
-                    </ListBox>
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource LogLine}"/>
                 </Expander>
             </StackPanel>
         </DockPanel>
@@ -534,20 +525,9 @@
                                                 <ListView ItemContainerStyle="{StaticResource CompactRow}" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" MaxHeight="180">
                                                     <ListView.View>
                                                         <GridView>
-                                                            <GridViewColumn Header="File" Width="200">
-                                                                <GridViewColumn.CellTemplate>
-                                                                    <DataTemplate><TextBlock Text="{Binding Row.FileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Row.FileName}"/></DataTemplate>
-                                                                </GridViewColumn.CellTemplate>
-                                                            </GridViewColumn>
+                                                            <GridViewColumn Header="File" Width="200" CellTemplate="{StaticResource VersionFileName}"/>
                                                             <GridViewColumn Header="Published" Width="88" DisplayMemberBinding="{Binding Row.Published}"/>
-                                                            <GridViewColumn Header="" Width="28">
-                                                                <GridViewColumn.CellTemplate>
-                                                                    <DataTemplate>
-                                                                        <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource M65Green}" ToolTip="Current version"
-                                                                                   Visibility="{Binding Row.IsActive, Converter={StaticResource BoolToVisible}}"/>
-                                                                    </DataTemplate>
-                                                                </GridViewColumn.CellTemplate>
-                                                            </GridViewColumn>
+                                                            <GridViewColumn Header="" Width="28" CellTemplate="{StaticResource CurrentVersionMark}"/>
                                                         </GridView>
                                                     </ListView.View>
                                                 </ListView>

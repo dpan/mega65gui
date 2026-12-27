@@ -11,10 +11,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             if (DataContext is not MainViewModel vm) return;
-            await vm.Selected.OnShownAsync();
-            await vm.Shell.TryAutoSignInAsync();
-            await vm.MyUploads.StartupCheckAsync();
-            await vm.Shell.CheckForNewVersionAtStartupAsync();
+            await vm.StartAsync();
         };
     }
 }

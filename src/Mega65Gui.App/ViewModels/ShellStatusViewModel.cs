@@ -1,6 +1,5 @@
 using System.IO;
 using System.Net.Http;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -16,12 +15,12 @@ public sealed partial class ShellStatusViewModel : ObservableObject
     public ShellStatusViewModel(AppServices services)
     {
         _services = services;
-        services.Session.Changed += () => Application.Current.Dispatcher.Invoke(Refresh);
-        services.ToolsChanged += () => Application.Current.Dispatcher.Invoke(Refresh);
+        services.Session.Changed += () => DesktopUi.Invoke(Refresh);
+        services.ToolsChanged += () => DesktopUi.Invoke(Refresh);
         services.ConnectionChanged += () => { Refresh(); AnnounceConnection(); };
-        services.NewReleaseChanged += () => Application.Current.Dispatcher.Invoke(ShowNewRelease);
+        services.NewReleaseChanged += () => DesktopUi.Invoke(ShowNewRelease);
         Refresh();
-        _toastTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); ToastVisible = false; };
     }
 
@@ -33,7 +32,7 @@ public sealed partial class ShellStatusViewModel : ObservableObject
     [ObservableProperty] private string _toastDetail = "";
     [ObservableProperty] private ToastKind _toastLevel;
     [ObservableProperty] private bool _toastVisible;
-    private readonly System.Windows.Threading.DispatcherTimer _toastTimer;
+    private readonly DispatcherTimer _toastTimer;
     private string? _announced;
 
     /// <summary>

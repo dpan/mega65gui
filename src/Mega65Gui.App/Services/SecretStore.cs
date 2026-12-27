@@ -15,7 +15,7 @@ public sealed class SecretStore(string file, string purpose)
     {
         try
         {
-            if (!File.Exists(file)) return null;
+            if (!OperatingSystem.IsWindows() || !File.Exists(file)) return null;
             return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(File.ReadAllText(file).Trim()), _entropy, DataProtectionScope.CurrentUser));
         }
         catch (Exception e) when (e is CryptographicException or FormatException or IOException)
@@ -24,8 +24,11 @@ public sealed class SecretStore(string file, string purpose)
         }
     }
 
-    public void Save(string secret) =>
+    public void Save(string secret)
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         File.WriteAllText(file, Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(secret), _entropy, DataProtectionScope.CurrentUser)));
+    }
 
     public void Forget()
     {

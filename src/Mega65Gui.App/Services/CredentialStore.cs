@@ -21,7 +21,7 @@ public sealed class CredentialStore(string file)
             if (!File.Exists(file)) return null;
             var s = JsonSerializer.Deserialize<Stored>(File.ReadAllText(file));
             if (s is null) return null;
-            string? password = s.ProtectedPassword is null ? null
+            string? password = !OperatingSystem.IsWindows() || s.ProtectedPassword is null ? null
                 : Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(s.ProtectedPassword), Entropy, DataProtectionScope.CurrentUser));
             return (s.UserName, password);
         }
@@ -33,7 +33,7 @@ public sealed class CredentialStore(string file)
 
     public void Save(string userName, string? password)
     {
-        string? protectedPassword = password is null ? null
+        string? protectedPassword = !OperatingSystem.IsWindows() || password is null ? null
             : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(password), Entropy, DataProtectionScope.CurrentUser));
         File.WriteAllText(file, JsonSerializer.Serialize(new Stored(userName, protectedPassword)));
     }

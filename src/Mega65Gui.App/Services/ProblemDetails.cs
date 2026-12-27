@@ -16,7 +16,7 @@ public static class ProblemDetails
         var items = new List<(string, string?)>
         {
             ("MEGA65 GUI", AppReleaseCheck.Display(AppServices.AppVersion)),
-            ("Windows", Environment.OSVersion.VersionString + (Environment.Is64BitOperatingSystem ? ", 64-bit" : "")),
+            ("Operating system", Environment.OSVersion.VersionString + (Environment.Is64BitOperatingSystem ? ", 64-bit" : "")),
             ("Page", page.Title),
             ("Page message", string.IsNullOrWhiteSpace(page.Status) ? null : page.Status),
             ("Connection", services.Connection?.ToString() ?? (services.LostPort is { } lost ? $"disconnected ({lost} has gone)" : "none")),

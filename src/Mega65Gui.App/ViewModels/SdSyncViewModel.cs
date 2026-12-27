@@ -5,7 +5,6 @@ using Mega65Gui.App.Services;
 using Mega65Gui.App.Views;
 using Mega65Gui.Core.Packages;
 using Mega65Gui.Core.Sd;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -39,20 +38,7 @@ public sealed partial class SdSyncViewModel(AppServices services) : PageViewMode
     }
 
     [RelayCommand]
-    private void EjectCard()
-    {
-        if (Services.CardEjector.RemovableDriveOf(SdCardPath) is not { } drive)
-        {
-            Status = "Choose the SD card's drive first (a removable drive such as E:).";
-            return;
-        }
-        try
-        {
-            Services.CardEjector.Eject(drive);
-            Status = $"The SD card in {drive} has been ejected. You can take it out of the card reader.";
-        }
-        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception) { Status = e.Message; }
-    }
+    private void EjectCard() => Status = CardEjector.EjectCard(SdCardPath);
 
     [RelayCommand]
     private void BrowseSdCard()

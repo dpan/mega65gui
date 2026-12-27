@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using Mega65Gui.App.ViewModels;
-using Mega65Gui.Core.Common;
 
 namespace Mega65Gui.App.Views;
 
@@ -29,7 +28,7 @@ public partial class ReportProblemWindow : Window
     {
         // Also on the clipboard, in case the link had to be shortened.
         CopyToClipboard();
-        AboutViewModel.OpenUrl(ProblemReport.IssueUrl(AboutViewModel.RepositoryUrl, "Problem: ", Details.Text));
+        AboutViewModel.OpenProblemReport(Details.Text);
         Copied.Text = "Opened in your browser; the details are also on the clipboard.";
     }
 }

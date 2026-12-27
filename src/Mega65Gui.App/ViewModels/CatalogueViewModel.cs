@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net.Http;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -44,7 +43,7 @@ public sealed partial class CatalogueViewModel : PageViewModel
     public CatalogueViewModel(AppServices services) : base("MEGA65 File Host", "\uE774")
     {
         this.services = services;
-        services.Session.Changed += () => System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        services.Session.Changed += () => DesktopUi.Invoke(() =>
         {
             UpdateAccount();
             // Owner-only files become visible (or hidden) when the account changes.
@@ -178,7 +177,7 @@ public sealed partial class CatalogueViewModel : PageViewModel
         var progress = new Progress<DownloadProgress>(p => DownloadPercent = p.Percent);
         var path = Path.Combine(services.DownloadsFolder, DownloadManager.SanitiseFileName(v.Row.FileName));
         var overwrite = File.Exists(path);
-        if (overwrite && MessageBox.Show(Application.Current.MainWindow, $"Replace the existing file?\n\n{path}",
+        if (overwrite && MessageBox.Show(DesktopUi.Owner, $"Replace the existing file?\n\n{path}",
             "Download", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
         {
             Status = "Download cancelled. Existing file kept.";

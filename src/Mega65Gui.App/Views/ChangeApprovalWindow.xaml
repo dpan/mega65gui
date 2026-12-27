@@ -5,9 +5,7 @@
         Background="{DynamicResource ApplicationBackgroundBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <DockPanel Margin="16">
         <TextBlock DockPanel.Dock="Top" x:Name="Heading" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
-        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,8">
-            Only the ticked files will be written. Replaced files are backed up first. Files that exist only on your card are never touched.
-        </TextBlock>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,8" x:Name="Guidance"/>
         <ItemsControl DockPanel.Dock="Top" x:Name="WarningList" Margin="0,0,0,8">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>

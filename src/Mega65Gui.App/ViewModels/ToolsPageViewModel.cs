@@ -1,7 +1,5 @@
 using System.Collections;
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -9,7 +7,6 @@ using Mega65Gui.App.Views;
 using Mega65Gui.Core.Cores;
 using Mega65Gui.Core.DiskImages;
 using Mega65Gui.Core.Roms;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -178,14 +175,14 @@ public sealed partial class ToolsPageViewModel(AppServices services) : PageViewM
     {
         var items = selected?.OfType<DiskEntry>().ToList() ?? [];
         if (_disk is null || items.Count == 0) return;
-        if (MessageBox.Show(Application.Current.MainWindow, $"Delete {items.Count} file(s) from the disk image?", "Delete",
+        if (MessageBox.Show(DesktopUi.Owner, $"Delete {items.Count} file(s) from the disk image?", "Delete",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         foreach (var e in items) _disk.Delete(e);
         DiskDirty = true;
         ShowDisk();
     }
 
-    private bool ConfirmDiscard() => !DiskDirty || MessageBox.Show(Application.Current.MainWindow,
+    private bool ConfirmDiscard() => !DiskDirty || MessageBox.Show(DesktopUi.Owner,
         "The disk image has unsaved changes. Discard them?", "Unsaved changes", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
 
     // ================= ROM settings =================
@@ -203,7 +200,7 @@ public sealed partial class ToolsPageViewModel(AppServices services) : PageViewM
     private static List<PaletteChoice> Palette(int count) => RomSettings.Palette.Take(count).Select((p, i) =>
     {
         var b = new SolidColorBrush(Color.FromRgb((byte)(p.Rgb >> 16), (byte)(p.Rgb >> 8), (byte)p.Rgb));
-        b.Freeze();
+        DesktopUi.Freeze(b);
         return new PaletteChoice($"{i} {p.Name}", (byte)i, b);
     }).ToList();
 

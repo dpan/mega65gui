@@ -32,6 +32,6 @@ public static class DropTarget
     {
         if (sender is not DependencyObject d || GetCommand(d) is not { } vm) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
-        foreach (var f in files) await vm.SendFileAsync(f);
+        await vm.SendFilesAsync(files);
     }
 }

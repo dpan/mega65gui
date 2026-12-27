@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -10,7 +9,6 @@ using Mega65Gui.Core.Cores;
 using Mega65Gui.Core.Common;
 using Mega65Gui.Core.Device;
 using Mega65Gui.Core.Sd;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -28,17 +26,17 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     {
         this.services = services;
         _localPath = services.DownloadsFolder;
-        services.FtpSessionChanged += () => Application.Current.Dispatcher.Invoke(() =>
+        services.FtpSessionChanged += () => DesktopUi.Invoke(() =>
         {
             IsOpen = services.HasFtpSession;
             if (!IsOpen) { RemoteItems.Clear(); RemotePath = ""; }
         });
         services.ConnectionChanged += () => IsConnected = services.Connection is not null;
-        _idle = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _idle = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         _idle.Tick += async (_, _) => await CloseIfIdleAsync();
     }
 
-    private readonly System.Windows.Threading.DispatcherTimer _idle;
+    private readonly DispatcherTimer _idle;
     private static readonly TimeSpan IdleClose = TimeSpan.FromSeconds(90);
 
     public ObservableCollection<LocalItem> LocalItems { get; } = [];
@@ -144,7 +142,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
         var opening = !services.HasFtpSession;
         if (opening) Status = "Opening the MEGA65's SD card (this loads a helper into the MEGA65's memory)…";
         var s = await services.GetFtpSessionAsync();
-        if (opening) s.Log += line => Application.Current.Dispatcher.BeginInvoke(() => AddOutput(line));
+        if (opening) s.Log += line => DesktopUi.Post(() => AddOutput(line));
         return s;
     }
 
@@ -178,7 +176,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     }
 
     /// <summary>Warns before the helper overwrites memory; asked each time the card is opened.</summary>
-    public static bool ConfirmMemoryUse() => MessageBox.Show(Application.Current.MainWindow,
+    public static bool ConfirmMemoryUse() => MessageBox.Show(DesktopUi.Owner,
         "Opening the card loads a small helper program into the MEGA65's memory.\n\n" +
         "• Anything in memory now, such as a BASIC program you have not saved, will be LOST.\n" +
         "• The MEGA65 RESETS when the card connection closes: when you leave this page, after 90 seconds without use, " +
@@ -250,7 +248,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
         IReadOnlyList<string> warnings;
         try { warnings = CardNames.Warnings(LocalTree(items).Select(i => (UpperCaseNames ? i.Name.ToUpperInvariant() : i.Name, i.Size, i.IsDirectory)).ToList()); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status = $"Cannot read {e.Message}"; return Task.CompletedTask; }
-        if (warnings.Count > 0 && MessageBox.Show(Application.Current.MainWindow,
+        if (warnings.Count > 0 && MessageBox.Show(DesktopUi.Owner,
                 $"Some names may cause trouble on the MEGA65:\n\n{string.Join("\n", warnings.Take(12))}{(warnings.Count > 12 ? $"\n…and {warnings.Count - 12} more" : "")}\n\nCopy anyway?",
                 "Check names", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return Task.CompletedTask;
@@ -382,7 +380,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     private void RefreshDrives()
     {
         Drives.Clear();
-        foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Removable && d.IsReady))
+        foreach (var d in DriveInfo.GetDrives().Where(d => CardEjector.IsCardReader(d) && d.IsReady))
         {
             string label;
             try { label = $"{d.Name.TrimEnd('\\')} {(d.VolumeLabel.Length > 0 ? d.VolumeLabel : "Removable")} ({d.TotalSize / 1_000_000_000.0:0.#} GB)"; }
@@ -450,7 +448,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     {
         var items = selected?.OfType<RemoteEntry>().ToList() ?? [];
         if (items.Count == 0) { Status = "Select what to delete on the MEGA65 side."; return Task.CompletedTask; }
-        if (MessageBox.Show(Application.Current.MainWindow,
+        if (MessageBox.Show(DesktopUi.Owner,
                 $"Permanently delete {items.Count} item(s) from the MEGA65's SD card? This cannot be undone.\n\n{string.Join("\n", items.Take(10).Select(i => i.Name + (i.IsDirectory ? "/" : "")))}",
                 "Delete from card", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return Task.CompletedTask;

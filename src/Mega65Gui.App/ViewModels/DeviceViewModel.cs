@@ -6,30 +6,29 @@ using Mega65Gui.App.Services;
 using Mega65Gui.Core.Common;
 using Mega65Gui.Core.Device;
 using System.IO;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
-public sealed partial class DeviceViewModel : PageViewModel
+public sealed partial class DeviceViewModel : SerialPageViewModel
 {
     private readonly AppServices services;
 
-    public DeviceViewModel(AppServices services) : base("Device", "\uE7F4")
+    public DeviceViewModel(AppServices services) : base("Device", "\uE7F4", services)
     {
         this.services = services;
-        services.ToolsChanged += () => System.Windows.Application.Current.Dispatcher.Invoke(UpdateTools);
+        services.ToolsChanged += () => DesktopUi.Invoke(UpdateTools);
         services.ConnectionChanged += ShowConnection;
-        services.ServedDiskChanged += () => System.Windows.Application.Current.Dispatcher.Invoke(() => ServedDisk = services.ServedDisk);
+        services.ServedDiskChanged += () => DesktopUi.Invoke(() => ServedDisk = services.ServedDisk);
         UpdateTools();
 
         // Watch the COM port: the USB/JTAG adapter disappears from Windows when the MEGA65 is
         // switched off or unplugged. Only the list of port names is checked; the port is not opened.
-        _watch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _watch.Tick += async (_, _) => await WatchPortAsync();
         _watch.Start();
     }
 
-    private readonly System.Windows.Threading.DispatcherTimer _watch;
+    private readonly DispatcherTimer _watch;
     private string? _lostPort;
     private DateTime _portBackAt;
 
@@ -60,7 +59,6 @@ public sealed partial class DeviceViewModel : PageViewModel
         await ConnectSerialAsync();
     }
 
-
     [ObservableProperty] private bool _toolsMissing;
     [ObservableProperty] private bool _installingTools;
 
@@ -70,18 +68,9 @@ public sealed partial class DeviceViewModel : PageViewModel
         InstallingTools = services.IsInstallingTools;
     }
 
-    [RelayCommand]
-    private Task InstallToolsAsync() => GuardAsync(async () =>
-    {
-        await services.InstallDeviceToolsAsync(progress: new Progress<string>(p => Status = p));
-        Status = "Device tools installed.";
-    }, "Installing device tools…");
-
-    public ObservableCollection<SerialPortInfo> Ports { get; } = [];
     public ObservableCollection<string> EthernetDevices { get; } = [];
     public ObservableCollection<string> Output { get; } = [];
 
-    [ObservableProperty] private string? _selectedPort;
     [ObservableProperty] private string? _selectedEthernet;
     [ObservableProperty] private string _connectionText = "Not connected";
     [ObservableProperty] private string _deviceText = "Plug in the USB/JTAG cable, choose its COM port and press Connect. The model, core and ROM are read automatically.";
@@ -104,15 +93,6 @@ public sealed partial class DeviceViewModel : PageViewModel
     {
         RefreshPorts();
         return Task.CompletedTask;
-    }
-
-    [RelayCommand]
-    private void RefreshPorts()
-    {
-        var keep = SelectedPort;
-        Ports.Clear();
-        foreach (var p in SerialPorts.List()) Ports.Add(p);
-        SelectedPort = keep is not null && Ports.Any(p => p.Name == keep) ? keep : SerialPorts.Preferred(Ports);
     }
 
     [RelayCommand]
@@ -254,6 +234,11 @@ public sealed partial class DeviceViewModel : PageViewModel
     }
 
     /// <summary>Drag-and-drop entry point; routes by file type.</summary>
+    public async Task SendFilesAsync(IEnumerable<string> files)
+    {
+        foreach (var path in files) await SendFileAsync(path);
+    }
+
     public Task SendFileAsync(string path)
     {
         var name = Path.GetFileName(path);
@@ -291,8 +276,8 @@ public sealed partial class DeviceViewModel : PageViewModel
     }
 
     private static bool Confirm(string title, string message) =>
-        System.Windows.MessageBox.Show(System.Windows.Application.Current.MainWindow, message, title,
-            System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+        MessageBox.Show(DesktopUi.Owner, message, title,
+            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 
     [RelayCommand]
     private Task SendSidAsync() => Pick("Play a SID tune", "SID tunes (*.sid)|*.sid") is { } f ? SendFileAsync(f) : Task.CompletedTask;
@@ -414,7 +399,7 @@ public sealed partial class DeviceViewModel : PageViewModel
     }
 
     private void OnPrgChanged(object sender, FileSystemEventArgs e) =>
-        System.Windows.Application.Current.Dispatcher.BeginInvoke(async () =>
+        DesktopUi.Post(async () =>
         {
             // Builds write files in several steps; wait until it settles and send each change once.
             await Task.Delay(700);

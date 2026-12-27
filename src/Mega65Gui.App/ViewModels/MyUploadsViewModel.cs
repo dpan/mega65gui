@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
 using Mega65Gui.Core.Filehost;
 using Mega65Gui.Core.Update;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -33,7 +32,7 @@ public sealed partial class MyUploadsViewModel : PageViewModel
     {
         this.services = services;
         this.gate = gate;
-        services.Session.Changed += () => System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        services.Session.Changed += () => DesktopUi.Invoke(() =>
         {
             UpdateAccount();
             if (IsSignedIn) _ = RefreshAsync();
@@ -687,7 +686,7 @@ public sealed partial class MyUploadsViewModel : PageViewModel
 
     public bool HasGitHubToken => !string.IsNullOrWhiteSpace(services.GitHub.Token);
     public string GitHubTokenInfo => HasGitHubToken
-        ? "A GitHub token is saved (encrypted for your Windows account): 5,000 GitHub look-ups an hour."
+        ? "A GitHub token is configured: 5,000 GitHub look-ups an hour."
         : "No GitHub token: GitHub allows 60 look-ups an hour. Answers are cached, so repeated look-ups are free.";
 
     /// <summary>Opens the GitHub token window (steps to create one, the current allowance, save or remove).</summary>
@@ -703,8 +702,7 @@ public sealed partial class MyUploadsViewModel : PageViewModel
     [RelayCommand]
     private void RemoveGitHubToken()
     {
-        services.GitHubToken.Forget();
-        services.GitHub.Token = null;
+        services.RemoveGitHubToken();
         OnPropertyChanged(nameof(HasGitHubToken));
         OnPropertyChanged(nameof(GitHubTokenInfo));
         Status = "GitHub token removed.";

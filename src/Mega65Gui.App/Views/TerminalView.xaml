@@ -1,5 +1,6 @@
 <UserControl x:Class="Mega65Gui.App.Views.TerminalView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:vm="clr-namespace:Mega65Gui.App.ViewModels"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
@@ -7,14 +8,7 @@
             <TextBlock Style="{StaticResource PageSubtitle}"
                        Text="Talk to the MEGA65's serial monitor over USB/JTAG, or type on the MEGA65 from this PC's keyboard. The monitor can change memory; use it with care."/>
             <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Open"/><Run Text=" – Connects to the MEGA65's built-in serial monitor over USB/JTAG. The monitor replies to short commands; its prompt is a dot (.)."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Useful commands"/><Run Text=" – h shows the core version · r shows the CPU registers · m 2001 shows memory from $2001 · d 2001 disassembles from $2001. Type a command in the box at the bottom and press Enter."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Careful"/><Run Text=" – Some monitor commands change memory or stop the CPU. If the MEGA65 stops responding, press Reset on the Device page."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Remote keyboard"/><Run Text=" – Turn it on, click the blue box and type: your keys are pressed on the MEGA65. Enter is RETURN, Esc is RUN/STOP, F1–F12 are the function keys. The buttons press keys a PC does not have (ESC, HELP, NO SCROLL, F13, F14 …); CTRL, MEGA and ALT are held for the next key you press."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Developer"/><Run Text=" – Save a range of the MEGA65's memory to a file, or stop the CPU at an address (breakpoint), look at the registers, then clear it and continue."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Close"/><Run Text=" – Frees the USB connection for the other pages. It closes by itself when you leave this page."/></TextBlock>
-                </StackPanel>
+                <ItemsControl ItemsSource="{x:Static vm:PageHelp.Terminal}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
             </Expander>
         </StackPanel>
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>

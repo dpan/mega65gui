@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.3</Version>
+    <Product>MEGA65 GUI</Product>
+    <ApplicationIcon>$(MSBuildThisFileDirectory)Mega65Gui.App/Assets/app.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+</Project>

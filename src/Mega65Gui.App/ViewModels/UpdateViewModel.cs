@@ -1,13 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
 using Mega65Gui.Core.Device;
 using Mega65Gui.Core.Sd;
 using Mega65Gui.Core.Update;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -19,12 +17,12 @@ public sealed partial class StepRow(int number, string title) : ObservableObject
     [ObservableProperty] private string _detail = "";
 }
 
-public sealed partial class UpdateViewModel : PageViewModel
+public sealed partial class UpdateViewModel : SerialPageViewModel
 {
     private readonly AppServices services;
     private readonly IApprovalGate gate;
 
-    public UpdateViewModel(AppServices services, IApprovalGate gate) : base("Update My MEGA65", "\uE895")
+    public UpdateViewModel(AppServices services, IApprovalGate gate) : base("Update My MEGA65", "\uE895", services)
     {
         this.services = services;
         this.gate = gate;
@@ -32,7 +30,6 @@ public sealed partial class UpdateViewModel : PageViewModel
     }
 
     private CancellationTokenSource? _cts;
-
 
     public ObservableCollection<StepRow> Steps { get; } =
         new(UpdateEngine.StepTitles.Select((t, i) => new StepRow(i + 1, t)));
@@ -47,8 +44,6 @@ public sealed partial class UpdateViewModel : PageViewModel
         Log.Insert(0, LatestActivity);
         if (Log.Count > 500) Log.RemoveAt(Log.Count - 1);
     }
-
-    public sealed record ModelChoice(string Label, HardwareModel? Model);
 
     public IReadOnlyList<ModelChoice> ModelChoices { get; } =
     [
@@ -74,9 +69,6 @@ public sealed partial class UpdateViewModel : PageViewModel
 
     partial void OnCardInDeviceChanged(bool value) => _cardChoiceMade = true;
 
-    public ObservableCollection<SerialPortInfo> Ports { get; } = [];
-    [ObservableProperty] private string? _selectedPort;
-
     public override Task OnShownAsync()
     {
         SelectedModel ??= ModelChoices[0];
@@ -98,15 +90,6 @@ public sealed partial class UpdateViewModel : PageViewModel
             : services.LostPort is { } lost
                 ? $"Disconnected ({lost} has gone). Switch the MEGA65 on; it reconnects automatically."
                 : "Not connected. Update My MEGA65 connects automatically, or pick the port and press Connect.";
-    }
-
-    [RelayCommand]
-    private void RefreshPorts()
-    {
-        var keep = SelectedPort;
-        Ports.Clear();
-        foreach (var p in SerialPorts.List()) Ports.Add(p);
-        SelectedPort = keep is not null && Ports.Any(p => p.Name == keep) ? keep : SerialPorts.Preferred(Ports);
     }
 
     [RelayCommand]
@@ -143,20 +126,7 @@ public sealed partial class UpdateViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void EjectCard()
-    {
-        if (Services.CardEjector.RemovableDriveOf(SdCardPath) is not { } drive)
-        {
-            Status = "Choose the SD card's drive first (a removable drive such as E:).";
-            return;
-        }
-        try
-        {
-            Services.CardEjector.Eject(drive);
-            Status = $"The SD card in {drive} has been ejected. You can take it out of the card reader.";
-        }
-        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception) { Status = e.Message; }
-    }
+    private void EjectCard() => Status = CardEjector.EjectCard(SdCardPath);
 
     [RelayCommand]
     private void BrowseSdCard()
@@ -206,7 +176,7 @@ public sealed partial class UpdateViewModel : PageViewModel
 
         var engine = new UpdateEngine(services.Catalogue, services.Downloads, new DeviceProbe(), gate, services.Paths, services.Contiguity,
             target => new Mega65FtpCard(services.Commands!, target));
-        engine.StepChanged += rec => Application.Current.Dispatcher.Invoke(() =>
+        engine.StepChanged += rec => DesktopUi.Invoke(() =>
         {
             var row = Steps[rec.Number - 1];
             row.Status = rec.Status;

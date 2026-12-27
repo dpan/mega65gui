@@ -1,5 +1,4 @@
 using System.Text;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -18,7 +17,7 @@ public sealed partial class TerminalViewModel : PageViewModel
     public TerminalViewModel(AppServices services) : base("Terminal", "")
     {
         this.services = services;
-        services.ReleasePortRequested += () => Application.Current.Dispatcher.Invoke(Close);
+        services.ReleasePortRequested += () => DesktopUi.Invoke(Close);
     }
 
     [ObservableProperty] private string _transcript = "";
@@ -35,7 +34,7 @@ public sealed partial class TerminalViewModel : PageViewModel
             throw new InvalidOperationException("The terminal needs a USB/JTAG connection. Connect on the Device or Update page first.");
         await services.ReleasePortAsync();
         _monitor = MonitorConnection.Open(c.Address);
-        _monitor.Received += s => { if (!_quiet) Application.Current.Dispatcher.BeginInvoke(() => Append(s)); };
+        _monitor.Received += s => { if (!_quiet) DesktopUi.Post(() => Append(s)); };
         IsOpen = true;
         Append($"--- connected to the MEGA65 serial monitor on {c.Address}. Type h for help. ---\n");
         await _monitor.SendCommandAsync("h");
@@ -60,7 +59,7 @@ public sealed partial class TerminalViewModel : PageViewModel
     [RelayCommand]
     private void SaveTranscript()
     {
-        var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Save the terminal text", Filter = "Text files (*.txt)|*.txt", FileName = $"mega65-terminal-{DateTime.Now:yyyyMMdd-HHmmss}.txt" };
+        var dlg = new SaveFileDialog { Title = "Save the terminal text", Filter = "Text files (*.txt)|*.txt", FileName = $"mega65-terminal-{DateTime.Now:yyyyMMdd-HHmmss}.txt" };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -115,7 +114,7 @@ public sealed partial class TerminalViewModel : PageViewModel
         if (!MemoryDump.TryParseAddress(DumpStart, out var start)) throw new InvalidOperationException("Enter the start address in hex, for example 2001 or 20000.");
         if (!MemoryDump.TryParseAddress(DumpLength, out var length) || length == 0 || length > 0x100000)
             throw new InvalidOperationException("Enter the length in hex, from 1 to 100000 (1 MB).");
-        var dlg = new Microsoft.Win32.SaveFileDialog { Title = "Save memory dump", FileName = $"mem-{start:X}-{start + length - 1:X}.bin", Filter = "Binary files (*.bin)|*.bin|All files|*.*" };
+        var dlg = new SaveFileDialog { Title = "Save memory dump", FileName = $"mem-{start:X}-{start + length - 1:X}.bin", Filter = "Binary files (*.bin)|*.bin|All files|*.*" };
         if (dlg.ShowDialog() != true) return;
         Append($"--- reading ${start:X}-${start + length - 1:X} ({length} bytes) ---\n");
         _quiet = true;

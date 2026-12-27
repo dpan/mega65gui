@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net.Http;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -12,7 +11,6 @@ using Mega65Gui.Core.Filehost;
 using Mega65Gui.Core.Packages;
 using Mega65Gui.Core.Sd;
 using Mega65Gui.Core.Update;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -21,20 +19,20 @@ namespace Mega65Gui.App.ViewModels;
 /// separate ways to use a core: run it now over JTAG (temporary), start a flash slot (nothing
 /// written), or copy it to the SD card and install it with MEGAFLASH on the machine.
 /// </summary>
-public sealed partial class CoreManagerViewModel : PageViewModel
+public sealed partial class CoreManagerViewModel : SerialPageViewModel
 {
     private readonly AppServices services;
     private readonly IApprovalGate gate;
     private readonly CoreLibrary library;
 
-    public CoreManagerViewModel(AppServices services, IApprovalGate gate) : base("Core Manager", "")
+    public CoreManagerViewModel(AppServices services, IApprovalGate gate) : base("Core Manager", "", services)
     {
         this.services = services;
         this.gate = gate;
         library = services.CoreLibrary;
         services.ConnectionChanged += () => { ShowHardware(); RefreshLibrary(); RefreshSlots(); };
-        services.ToolsChanged += () => Application.Current.Dispatcher.Invoke(ShowHardware);
-        services.DeviceGate.Changed += () => Application.Current?.Dispatcher.BeginInvoke(ShowHardware);
+        services.ToolsChanged += () => DesktopUi.Invoke(ShowHardware);
+        services.DeviceGate.Changed += () => DesktopUi.Post(ShowHardware);
         _compareAgainst = CompareChoices[0];
         PropertyChanged += (_, e) => { if (e.PropertyName == nameof(IsBusy)) UpdateChecks(); };
         ShowHardware();
@@ -92,16 +90,9 @@ public sealed partial class CoreManagerViewModel : PageViewModel
 
     // ---- Connect from this page (USB/JTAG), as on Update My MEGA65 ----
 
-    public ObservableCollection<SerialPortInfo> Ports { get; } = [];
-    [ObservableProperty] private string? _selectedPort;
-
-    [RelayCommand]
-    private void RefreshPorts()
+    protected override void RefreshPorts()
     {
-        var keep = SelectedPort;
-        Ports.Clear();
-        foreach (var p in SerialPorts.List()) Ports.Add(p);
-        SelectedPort = keep is not null && Ports.Any(p => p.Name == keep) ? keep : SerialPorts.Preferred(Ports);
+        base.RefreshPorts();
         ShowHardware();
     }
 
@@ -123,13 +114,6 @@ public sealed partial class CoreManagerViewModel : PageViewModel
             AddLog(Status);
         });
     }
-
-    [RelayCommand]
-    private Task InstallToolsAsync() => GuardAsync(async () =>
-    {
-        await services.InstallDeviceToolsAsync(progress: new Progress<string>(p => Status = p));
-        Status = "Device tools installed.";
-    }, "Installing device tools…");
 
     // ================= Model used for compatibility =================
 
@@ -425,8 +409,8 @@ public sealed partial class CoreManagerViewModel : PageViewModel
     private void ShowInFolder()
     {
         if (Selected is { } row && library.FileExists(row.Entry))
-            Process.Start("explorer.exe", $"/select,\"{library.PathOf(row.Entry)}\"");
-        else Process.Start("explorer.exe", $"\"{library.Root}\"");
+            FileBrowser.Reveal(library.PathOf(row.Entry));
+        else FileBrowser.Open(library.Root);
     }
 
     // ================= A. Run now over JTAG (temporary) =================
@@ -627,7 +611,7 @@ public sealed partial class CoreManagerViewModel : PageViewModel
     {
         if (services.Mega65CoreAnswering || services.Connection?.Kind == ConnectionKind.Ethernet) return true;
         var running = services.OtherCoreRunning && services.Device.CoreBuild is { } core ? core : "a core that does not answer the MEGA65 serial monitor";
-        if (MessageBox.Show(Application.Current.MainWindow,
+        if (MessageBox.Show(DesktopUi.Owner,
                 $"The MEGA65 is running {running}.\n\nThe SD card can only be reached from the MEGA65 core. Press OK, then switch the MEGA65 off and on: " +
                 "it starts the MEGA65 core again, and this app reconnects and carries on by itself. It waits up to two minutes; Cancel on this page stops waiting.",
                 "Switch back to the MEGA65 core", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
@@ -880,16 +864,7 @@ public sealed partial class CoreManagerViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void EjectCard()
-    {
-        if (CardEjector.RemovableDriveOf(SdCardPath) is not { } drive) { Status = "Choose the SD card's drive first (a removable drive such as E:)."; return; }
-        try
-        {
-            CardEjector.Eject(drive);
-            Status = $"The SD card in {drive} has been ejected. You can take it out of the card reader.";
-        }
-        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception) { Status = e.Message; }
-    }
+    private void EjectCard() => Status = CardEjector.EjectCard(SdCardPath);
 
     // ================= Tabs, operations and cancellation =================
 
@@ -932,6 +907,6 @@ public sealed partial class CoreManagerViewModel : PageViewModel
     }
 
     private static bool Confirm(string title, string message, bool warning = false) =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo,
+        MessageBox.Show(DesktopUi.Owner, message, title, MessageBoxButton.YesNo,
             warning ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 }

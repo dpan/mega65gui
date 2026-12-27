@@ -11,27 +11,69 @@ namespace Mega65Gui.App.Services;
 /// <summary>Composition root shared by all pages.</summary>
 public sealed class AppServices
 {
+    public async Task<string?> SignInAsync(string? userName, string password, bool remember)
+    {
+        var user = userName?.Trim() ?? "";
+        if (user.Length == 0 || password.Length == 0) return "Enter your user name and password.";
+        try
+        {
+            var outcome = await Session.SignInAsync(user, password);
+            if (outcome.Result != SignInResult.Success) return outcome.Message ?? "Sign-in failed.";
+            Credentials.Save(user, remember ? password : null);
+            return null;
+        }
+        catch (HttpRequestException ex)
+        {
+            return $"Could not reach the Filehost: {ex.Message}";
+        }
+    }
+
+    public const string NewGitHubTokenUrl = "https://github.com/settings/personal-access-tokens/new";
+
+    public async Task<GitHubRateLimit> SetGitHubTokenAsync(string input, CancellationToken ct = default)
+    {
+        var token = input.Trim();
+        if (!System.Text.RegularExpressions.Regex.IsMatch(token, @"^[A-Za-z0-9_]{20,255}$"))
+            throw new FormatException("That does not look like a GitHub token. Tokens start with github_pat_ (or ghp_ for classic ones).");
+
+        var limit = await GitHub.GetRateLimitAsync(token, ct);
+        ct.ThrowIfCancellationRequested();
+        if (OperatingSystem.IsWindows()) GitHubToken.Save(token);
+        GitHub.Token = token;
+        return limit;
+    }
+
+    public void RemoveGitHubToken()
+    {
+        GitHubToken.Forget();
+        GitHub.Token = null;
+    }
+
+    private static HttpClient CreateClient(bool useCookies, int timeoutMinutes = 10)
+    {
+        var client = new HttpClient(new HttpClientHandler { UseCookies = useCookies })
+        {
+            Timeout = TimeSpan.FromMinutes(timeoutMinutes),
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        return client;
+    }
+
     public AppServices()
     {
         Paths = AppPaths.Default();
         Settings = new AppSettings(Paths.SettingsFile);
         Settings.Load();
         // One cookie container so a Filehost sign-in applies to catalogue reads and downloads alike.
-        Http = new HttpClient(new HttpClientHandler { CookieContainer = new System.Net.CookieContainer(), UseCookies = true })
-        {
-            Timeout = TimeSpan.FromMinutes(10),
-        };
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        Http = CreateClient(useCookies: true);
         Filehost = new FilehostClient(Http);
         Session = new FilehostSession(Http);
         Credentials = new CredentialStore(Path.Combine(Paths.Root, "filehost-account.json"));
-        var anonymousHttp = new HttpClient(new HttpClientHandler { UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2) };
-        anonymousHttp.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        var anonymousHttp = CreateClient(useCookies: false, timeoutMinutes: 2);
         Catalogue = new CatalogueService(Filehost, Paths, session: Session, anonymousClient: new FilehostClient(anonymousHttp));
         Downloads = new DownloadManager(Http, Paths);
         Uploads = new FilehostUploads(Http, Session);
-        GitHubHttp = new HttpClient(new HttpClientHandler { UseCookies = false }) { Timeout = TimeSpan.FromMinutes(10) };
-        GitHubHttp.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        GitHubHttp = CreateClient(useCookies: false);
         GitHubToken = new SecretStore(Path.Combine(Paths.Root, "github-token.json"), "Mega65Gui.GitHub");
         GitHub = new GitHubReleases(GitHubHttp, Path.Combine(Paths.CatalogueCache, "github")) { Token = GitHubToken.Load() };
         UploadLinks = new UploadLinkStore(Path.Combine(Paths.Root, "upload-links.json"));
@@ -39,7 +81,7 @@ public sealed class AppServices
         Runner = new ProcessRunner();
         Tools = new ToolManager(Paths, Runner);
         Tools.Load();
-        Contiguity = new WindowsContiguityChecker();
+        Contiguity = OperatingSystem.IsWindows() ? new WindowsContiguityChecker() : new UnknownContiguity();
         CoreLibrary = new CoreLibrary(Paths.CoreLibrary, Paths.Extracted);
         CoreLibrary.Load();
     }
@@ -309,4 +351,9 @@ public sealed class AppServices
         }
         NewReleaseChanged?.Invoke();
     }
+}
+
+internal sealed class UnknownContiguity : IContiguityChecker
+{
+    public int? CountFragments(string path) => null;
 }

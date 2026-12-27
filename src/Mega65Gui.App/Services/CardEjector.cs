@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -23,12 +24,37 @@ public static class CardEjector
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool FlushFileBuffers(SafeFileHandle handle);
 
-    /// <summary>The drive letter ("E:") for a path on a removable drive, or null when the path is not on one.</summary>
+    public static bool IsCardReader(DriveInfo drive)
+    {
+        if (OperatingSystem.IsWindows()) return drive.DriveType == DriveType.Removable;
+        return OperatingSystem.IsMacOS() ? drive.Name.StartsWith("/Volumes/", StringComparison.Ordinal)
+            : drive.Name.StartsWith("/run/media/", StringComparison.Ordinal) || drive.Name.StartsWith("/media/", StringComparison.Ordinal);
+    }
+
+    public static string EjectCard(string path)
+    {
+        if (RemovableDriveOf(path) is not { } drive) return "Choose the SD card's removable drive first.";
+        try
+        {
+            Eject(drive);
+            return $"The SD card in {drive} has been ejected. You can take it out of the card reader.";
+        }
+        catch (Exception e) when (e is IOException or Win32Exception) { return e.Message; }
+    }
+
+    /// <summary>Drive letter or desktop mount point containing this path.</summary>
     public static string? RemovableDriveOf(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
         try
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                var full = Path.GetFullPath(path);
+                return DriveInfo.GetDrives().Where(IsCardReader).Select(d => d.Name)
+                    .Where(m => full == m || full.StartsWith(m + "/", StringComparison.Ordinal))
+                    .MaxBy(m => m.Length);
+            }
             var root = Path.GetPathRoot(Path.GetFullPath(path));
             if (root is null || root.Length < 2 || root[1] != ':') return null;
             var drive = new DriveInfo(root);
@@ -40,6 +66,23 @@ public static class CardEjector
     /// <summary>Ejects the card. Throws with a plain explanation when a program still has files open on it.</summary>
     public static void Eject(string drive)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            if (RemovableDriveOf(drive) != drive) throw new IOException("The card is no longer mounted.");
+            var mac = OperatingSystem.IsMacOS();
+            var info = new ProcessStartInfo(mac ? "/usr/sbin/diskutil" : "gio") { UseShellExecute = false };
+            if (mac) info.ArgumentList.Add("unmount");
+            else
+            {
+                info.ArgumentList.Add("mount");
+                info.ArgumentList.Add("-u");
+            }
+            info.ArgumentList.Add(drive);
+            using var process = Process.Start(info) ?? throw new IOException("Unable to start the unmount utility.");
+            if (!process.WaitForExit(10000) || process.ExitCode != 0)
+                throw new IOException($"Could not confirm unmount of {drive}. Check your file manager before removing the card.");
+            return;
+        }
         using var h = CreateFile(@"\\.\" + drive, GenericRead | GenericWrite, ShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
         if (h.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), $"Could not open {drive}.");
         FlushFileBuffers(h);

@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -12,13 +11,16 @@ public sealed partial class AboutViewModel : PageViewModel
     public const string RepositoryUrl = "https://github.com/freemchr/mega65gui";
     public const string IssuesUrl = RepositoryUrl + "/issues";
 
+    public static void OpenProblemReport(string details) =>
+        OpenUrl(Core.Common.ProblemReport.IssueUrl(RepositoryUrl, "Problem: ", details));
+
     private readonly AppServices services;
 
     public AboutViewModel(AppServices services) : base("About", "")
     {
         this.services = services;
         _checkForNewVersions = services.Settings.CheckForNewVersions;
-        services.NewReleaseChanged += () => Application.Current.Dispatcher.Invoke(ShowCheck);
+        services.NewReleaseChanged += () => DesktopUi.Invoke(ShowCheck);
         ShowCheck();
     }
 

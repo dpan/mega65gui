@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
 using Mega65Gui.Core.Tools;
-using Microsoft.Win32;
 
 namespace Mega65Gui.App.ViewModels;
 
@@ -15,7 +14,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     public ToolsViewModel(AppServices services) : base("Device Tools", "\uE90F")
     {
         this.services = services;
-        services.ToolsChanged += () => System.Windows.Application.Current.Dispatcher.Invoke(() => Show(services.Tools.Current));
+        services.ToolsChanged += () => DesktopUi.Invoke(() => Show(services.Tools.Current));
     }
 
     public ObservableCollection<KeyValuePair<string, string>> Executables { get; } = [];
@@ -53,7 +52,7 @@ public sealed partial class ToolsViewModel : PageViewModel
     [RelayCommand]
     private Task UseFolderAsync()
     {
-        var dlg = new OpenFolderDialog { Title = "Folder containing m65.exe / mega65_ftp.exe" };
+        var dlg = new OpenFolderDialog { Title = "Folder containing m65 and mega65_ftp" };
         if (dlg.ShowDialog() != true) return Task.CompletedTask;
         return GuardAsync(async () =>
         {
@@ -66,6 +65,6 @@ public sealed partial class ToolsViewModel : PageViewModel
     [RelayCommand]
     private void OpenFolder()
     {
-        if (services.Tools.Current is { } t) Process.Start("explorer.exe", t.Folder);
+        if (services.Tools.Current is { } t) FileBrowser.Open(t.Folder);
     }
 }

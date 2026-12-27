@@ -5,13 +5,22 @@ namespace Mega65Gui.App.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject
 {
+    public async Task StartAsync()
+    {
+        await Selected.OnShownAsync();
+        await Shell.TryAutoSignInAsync();
+        await MyUploads.StartupCheckAsync();
+        await Shell.CheckForNewVersionAtStartupAsync();
+    }
+
     public MainViewModel(AppServices services)
     {
-        Update = new UpdateViewModel(services, new WpfApprovalGate());
+        var gate = new ApprovalGate();
+        Update = new UpdateViewModel(services, gate);
         Catalogue = new CatalogueViewModel(services);
-        MyUploads = new MyUploadsViewModel(services, new WpfApprovalGate());
+        MyUploads = new MyUploadsViewModel(services, gate);
         Device = new DeviceViewModel(services);
-        CoreManager = new CoreManagerViewModel(services, new WpfApprovalGate());
+        CoreManager = new CoreManagerViewModel(services, gate);
         CardBrowser = new CardBrowserViewModel(services);
         DiskRomTools = new ToolsPageViewModel(services);
         Terminal = new TerminalViewModel(services);

@@ -20,14 +20,7 @@
                 <TextBlock Style="{StaticResource PageSubtitle}"
                            Text="Finds the right official release, updates your SD card with your approval, backs up what it replaces and guides the core install."/>
                 <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                    <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="What it does"/><Run Text=' – Brings your MEGA65 up to the latest official release: the core (the FPGA "hardware"), the ROM and the system files on the SD card.'/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Model"/><Run Text=" – Leave on Auto to read it from the MEGA65 over USB, or pick it if the MEGA65 is not connected (for example when its SD card is in a PC card reader)."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="SD card"/><Run Text=' – "In the MEGA65" updates the card while it stays in the machine (needs the USB cable). "In a PC card reader" updates a card you have put into this PC.'/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Include the closed ROM"/><Run Text=" – The MEGA65 ROM is only available to owners. Tick it, and sign in with your Filehost account, to update the ROM too."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Update My MEGA65"/><Run Text=" – Runs the 12 steps below. Nothing on the card changes until you approve the list of changes; replaced files are backed up first."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="The core"/><Run Text=" – Installing a core into flash is done on the MEGA65 itself (MEGAFLASH). The update copies the core to the card and tells you exactly what to press."/></TextBlock>
-                    </StackPanel>
+                    <ItemsControl ItemsSource="{x:Static vm:PageHelp.Update}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
                 </Expander>
             </StackPanel>
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
@@ -263,23 +256,9 @@
                                             <ListView.View>
                                                 <GridView>
                                                     <GridViewColumn Header="Release" Width="70" DisplayMemberBinding="{Binding Release}"/>
-                                                    <GridViewColumn Header="File" Width="185">
-                                                        <GridViewColumn.CellTemplate>
-                                                            <DataTemplate><TextBlock Text="{Binding Row.FileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Row.FileName}"/></DataTemplate>
-                                                        </GridViewColumn.CellTemplate>
-                                                    </GridViewColumn>
+                                                    <GridViewColumn Header="File" Width="185" CellTemplate="{StaticResource VersionFileName}"/>
                                                     <GridViewColumn Header="Published" Width="88" DisplayMemberBinding="{Binding Row.Published}"/>
-                                                    <GridViewColumn Header="" Width="28">
-                                                        <GridViewColumn.CellTemplate>
-                                                            <DataTemplate>
-                                                                <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource M65Green}" ToolTip="Current version">
-                                                                    <TextBlock.Visibility>
-                                                                        <Binding Path="Row.IsActive" Converter="{StaticResource BoolToVisible}"/>
-                                                                    </TextBlock.Visibility>
-                                                                </TextBlock>
-                                                            </DataTemplate>
-                                                        </GridViewColumn.CellTemplate>
-                                                    </GridViewColumn>
+                                                    <GridViewColumn Header="" Width="28" CellTemplate="{StaticResource CurrentVersionMark}"/>
                                                 </GridView>
                                             </ListView.View>
                                         </ListView>
@@ -301,16 +280,7 @@
                 <TextBlock Text="MEGA65 File Host Upload" Style="{StaticResource PageTitle}"/>
                 <TextBlock Style="{StaticResource PageSubtitle}" Text="Your own files on the Filehost: upload a new file or a new version, edit its details, or link it to GitHub so new releases are uploaded for you."/>
                 <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                    <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="What it is"/><Run Text=" – The same as My File Uploads on files.mega65.org, for developers who publish cores, ROMs and programs. Sign in with your Filehost account first."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Start with the task"/><Run Text=" – First choose what you want to do: upload a new file, upload a new version, or edit details. The page then only shows what that task needs, and the heading names the file it works on."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="New version"/><Run Text=" – Choose the file on the left, choose the new file, check the version number and press Upload version. Create new version adds it and makes it active; Replace latest version deletes the latest one."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="New file"/><Run Text=" – Choose the file to upload (or fill it from GitHub), fill in title, type, description, platform and access, then press Upload new file."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Details"/><Run Text=" – Change the attributes and press Save details. They are also saved with every upload, as on the website."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Fill from GitHub"/><Run Text=" – Paste a repository link and press Fill from GitHub: the newest release file is downloaded and the title, description, search tags, version and comment are filled in from GitHub. Check them, then upload."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="GitHub link"/><Run Text=" – Link a file to its GitHub repository and the release file to use (such as MegaST-*.zip). Sync uploads the newest release as a new version if it is not on the Filehost yet. The version number is taken from the tag (v1.2 becomes 1.2)."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Safety"/><Run Text=" – Nothing is uploaded or changed on the Filehost until you confirm it. Previews, deleting files and versions, and choosing the active version are done on the website."/></TextBlock>
-                    </StackPanel>
+                    <ItemsControl ItemsSource="{x:Static vm:PageHelp.MyUploads}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
                 </Expander>
             </StackPanel>
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
@@ -647,27 +617,7 @@
                 <TextBlock Text="Device" Style="{StaticResource PageTitle}"/>
                 <TextBlock Style="{StaticResource PageSubtitle}" Text="Connect over USB/JTAG or Ethernet, control the machine and manage its SD card remotely."/>
                 <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                    <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Connection"/><Run Text=" – Pick the USB/JTAG COM port and press Connect, or find the MEGA65 on your network with Ethernet. Most features need USB/JTAG."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Reset, C64, MEGA65"/><Run Text=" – Restart the machine, or restart it straight into C64 or MEGA65 mode. Anything unsaved in memory is lost."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Camera button"/><Run Text=" – Saves a picture of the MEGA65's screen as a PNG file in your Pictures folder and shows it on this page."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Without a reset"/><Run Text=" – Go 64 switches to C64 mode the way typing GO64 does; Go 65 types SYS 58552 in C64 mode to come back. Neither restarts the machine."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Drop a file to send it"/><Run Text=" – Drag a program (.prg) here, or press Choose, to load it into the MEGA65. Tick Run to start it; tick C64 program for C64 software."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="More options"/><Run Text=" – Reset first (untick to load into the running machine), load to the address stored in the file (like LOAD&quot;…&quot;,8,1), switch to PAL or NTSC, and over Ethernet mount a .D81 from the card's root folder with the program."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Disk from this PC"/><Run Text=" – Uses a .D81 on your PC as the MEGA65's drive 8 over the USB cable, without copying it to the card. The MEGA65 can read and save to it until you press Stop. A backup copy is made first. Do not reset the MEGA65 while it is in use."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="BASIC editor"/><Run Text=" – Write or paste a BASIC listing, save it as a .bas text file, and type it into the MEGA65 at the READY prompt."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="SID tune"/><Run Text=" – Plays a C64 music file (.sid). The MEGA65 switches to C64 mode; keys 1–9 on the MEGA65 pick the song."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="BASIC text"/><Run Text=" – Types a BASIC listing saved as text (.bas/.txt) into the MEGA65, as if you typed it yourself."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="ROM (temp)"/><Run Text=" – Starts the MEGA65 with a ROM file from this PC, to try it out. Your SD card is not changed; switching off brings back your normal ROM."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Bitstream"/><Run Text=" – Loads a core (.bit) into the FPGA until you switch off, without touching flash. Needs the WinUSB driver on the adapter's JTAG side."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="HICKUP"/><Run Text=" – Loads a different hypervisor (HICKUP.M65) until the next reset. Mainly for developers."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="PAL / NTSC"/><Run Text=" – Switches the video mode. Your screen may go blank for a moment while it re-syncs."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Start slot"/><Run Text=" – Restarts the MEGA65 from a core already stored in one of its flash slots. Nothing is written to flash."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Run hardware self-test"/><Run Text=" – Checks that connecting, typing, loading programs and the SD card all work. It leaves the machine as it found it."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Run unit tests"/><Run Text=" – For programmers: runs a test program that reports its results to the PC (the official m65 unit-test mode) and shows how many tests passed or failed. A log is saved in the reports folder."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="PRG autoload"/><Run Text=" – For programmers: choose a folder and press Watch, and every .prg you build there is sent to the MEGA65 and run straight away."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Remote SD card"/><Run Text=" – Type mega65_ftp commands (dir, get, put…) for the card inside the MEGA65. The SD Card Browser does the same with buttons. Save keeps everything shown below in a text file."/></TextBlock>
-                    </StackPanel>
+                    <ItemsControl ItemsSource="{x:Static vm:PageHelp.Device}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
                 </Expander>
             </StackPanel>
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
@@ -923,14 +873,7 @@
                 <TextBlock Text="SD Card Sync" Style="{StaticResource PageTitle}"/>
                 <TextBlock Style="{StaticResource PageSubtitle}" Text="Compare any package or folder with your card. Only approved files are written; replaced files are backed up; nothing is deleted."/>
                 <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                    <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="What it does"/><Run Text=" – Copies a set of files (for example a release package or a game collection) onto an SD card in this PC's card reader, only changing what is different."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Package"/><Run Text=" – The files you want on the card: a downloaded .7z/.zip archive, or a folder."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="SD card"/><Run Text=" – The card in this PC's card reader."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Compare"/><Run Text=" – Lists every file as new, changed or the same. Nothing is written yet."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Eject"/><Run Text=" – Safely ejects the card from the card reader when you are done, so it can go back into the MEGA65."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Review and apply"/><Run Text=" – Shows the changes for approval, backs up any file that will be replaced, then copies. Files are never deleted from the card."/></TextBlock>
-                    </StackPanel>
+                    <ItemsControl ItemsSource="{x:Static vm:PageHelp.SdSync}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
                 </Expander>
             </StackPanel>
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
@@ -991,13 +934,7 @@
                 <TextBlock Text="Disk &amp; ROM Tools" Style="{StaticResource PageTitle}"/>
                 <TextBlock Style="{StaticResource PageSubtitle}" Text="Work with D81 disk images, ROM files and core files on this PC. No MEGA65 connection is needed."/>
                 <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                    <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="D81 disk image"/><Run Text=' – A .D81 file is a virtual 3.5" floppy disk. Create one, put programs from your PC or from another D81 on it, or take files off it. Copy it to the SD card and mount it on the MEGA65, or use it straight from this PC with Disk from this PC on the Device page.'/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="ROM start-up settings"/><Run Text=" – The MEGA65 ROM remembers a few start-up choices: CPU speed, font and screen colours. Open a copy of your MEGA65.ROM, change them and save a new ROM file. Save settings keeps your choices, so you can load them onto the next ROM version."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="ROM patch (.rdf)"/><Run Text=" – Some ROM changes are shared as small patch files instead of whole ROMs. Choose the patch and your ROM, and a patched copy is saved. Your original ROM is never changed. You can also make a patch from an original and a changed ROM."/></TextBlock>
-                        <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Core file (.cor)"/><Run Text=" – Check that a core file is complete and undamaged before flashing it, or build a .cor from a .bit bitstream (for core developers). You can also save the .bit inside a .cor, or make an .mcs for Vivado."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Using the results"/><Run Text=" – Copy a new disk or ROM to the SD card with the SD Card Browser. To try a ROM without copying it, use ROM (temp) on the Device page."/></TextBlock>
-                    </StackPanel>
+                    <ItemsControl ItemsSource="{x:Static vm:PageHelp.ToolsPage}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
                 </Expander>
             </StackPanel>
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}"/>
@@ -1051,29 +988,17 @@
                                 <TextBlock Grid.Row="1" Text="Font" Style="{StaticResource Label}" Margin="0,0,10,6"/>
                                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Fonts}" SelectedItem="{Binding Font}" DisplayMemberPath="Label" Margin="0,0,0,6"/>
                                 <TextBlock Grid.Row="2" Text="Text colour" Style="{StaticResource Label}" Margin="0,0,10,6"/>
-                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding Foreground}" Margin="0,0,0,6">
-                                    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#80808080" BorderThickness="1" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding Foreground}" Margin="0,0,0,6" ItemTemplate="{StaticResource ColourChoice}"/>
                                 <TextBlock Grid.Row="3" Text="Border" Style="{StaticResource Label}" Margin="0,0,10,6"/>
-                                <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AreaColours}" SelectedItem="{Binding Border}" Margin="0,0,0,6">
-                                    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#80808080" BorderThickness="1" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AreaColours}" SelectedItem="{Binding Border}" Margin="0,0,0,6" ItemTemplate="{StaticResource ColourChoice}"/>
                                 <TextBlock Grid.Row="4" Text="Background" Style="{StaticResource Label}" Margin="0,0,10,6"/>
-                                <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding AreaColours}" SelectedItem="{Binding Background}" Margin="0,0,0,6">
-                                    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#80808080" BorderThickness="1" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding AreaColours}" SelectedItem="{Binding Background}" Margin="0,0,0,6" ItemTemplate="{StaticResource ColourChoice}"/>
                                 <TextBlock Grid.Row="5" Text="Error messages" Style="{StaticResource Label}" Margin="0,0,10,6"/>
-                                <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding ErrorColour}" Margin="0,0,0,6">
-                                    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#80808080" BorderThickness="1" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding ErrorColour}" Margin="0,0,0,6" ItemTemplate="{StaticResource ColourChoice}"/>
                                 <TextBlock Grid.Row="6" Text="REM lines" Style="{StaticResource Label}" Margin="0,0,10,6"/>
-                                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding RemarkColour}" Margin="0,0,0,6">
-                                    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#80808080" BorderThickness="1" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding RemarkColour}" Margin="0,0,0,6" ItemTemplate="{StaticResource ColourChoice}"/>
                                 <TextBlock Grid.Row="7" Text="Keywords" Style="{StaticResource Label}" Margin="0,0,10,6"/>
-                                <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding KeywordColour}" Margin="0,0,0,6">
-                                    <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="14" Height="14" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#80808080" BorderThickness="1" Margin="0,0,8,0"/><TextBlock Text="{Binding Name}"/></StackPanel></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
+                                <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding TextColours}" SelectedItem="{Binding KeywordColour}" Margin="0,0,0,6" ItemTemplate="{StaticResource ColourChoice}"/>
                                 
                                 <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Margin="0,6,0,0">
                                     <Button Content="Save as…" Style="{DynamicResource AccentButtonStyle}" Command="{Binding SaveRomCommand}" Margin="0,0,6,0"/>
@@ -1234,12 +1159,7 @@
             <TextBlock Text="Device Tools" Style="{StaticResource PageTitle}"/>
             <TextBlock Style="{StaticResource PageSubtitle}" Text="The official MEGA65 command-line tools the Device page uses to talk to your MEGA65, downloaded from the Filehost."/>
             <Expander Header="How to use this page" Style="{StaticResource PageHelp}">
-                <StackPanel Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left">
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Why they are needed"/><Run Text=" – MEGA65 GUI talks to the MEGA65 through the official MEGA65 tools (m65, mega65_ftp, etherload). They are downloaded once from the Filehost."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Install device tools"/><Run Text=" – Downloads the recommended (development) build, which has the newest fixes."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Install 1.00 release instead"/><Run Text=" – The older stable release. Some features, such as deleting folders on the card, do not work with it."/></TextBlock>
-                    <TextBlock Style="{StaticResource HelpLine}"><Run FontWeight="SemiBold" Text="Use existing folder"/><Run Text=" – Use tools you already have on this PC instead of downloading them."/></TextBlock>
-                </StackPanel>
+                <ItemsControl ItemsSource="{x:Static vm:PageHelp.Tools}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
             </Expander>
             <Border Style="{StaticResource Card}">
                 <StackPanel>

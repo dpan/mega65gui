@@ -1,7 +1,5 @@
-using System.Net.Http;
 using System.Windows;
 using Mega65Gui.App.Services;
-using Mega65Gui.Core.Filehost;
 
 namespace Mega65Gui.App.Views;
 
@@ -26,23 +24,14 @@ public partial class SignInWindow : Window
 
     private async void SignIn(object sender, RoutedEventArgs e)
     {
-        var user = UserBox.Text.Trim();
-        if (user.Length == 0 || PasswordBox.Password.Length == 0) { ShowMessage("Enter your user name and password."); return; }
-
         SignInButton.IsEnabled = false;
         Busy.Visibility = Visibility.Visible;
         Message.Visibility = Visibility.Collapsed;
         try
         {
-            var outcome = await _services.Session.SignInAsync(user, PasswordBox.Password);
-            if (outcome.Result != SignInResult.Success) { ShowMessage(outcome.Message ?? "Sign-in failed."); return; }
-
-            _services.Credentials.Save(user, RememberBox.IsChecked == true ? PasswordBox.Password : null);
-            DialogResult = true;
-        }
-        catch (HttpRequestException ex)
-        {
-            ShowMessage($"Could not reach the Filehost: {ex.Message}");
+            var error = await _services.SignInAsync(UserBox.Text, PasswordBox.Password, RememberBox.IsChecked == true);
+            if (error is not null) ShowMessage(error);
+            else DialogResult = true;
         }
         finally
         {
