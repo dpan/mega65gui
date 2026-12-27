@@ -4,10 +4,13 @@ namespace Mega65Gui.Core.Sd;
 
 public enum ItemOutcome { Written, Skipped, Failed }
 
-public sealed record SyncItemResult(SyncItem Item, ItemOutcome Outcome, string? BackupPath, string? Message);
+public sealed record SyncItemResult(SyncItem Item, ItemOutcome Outcome, string? BackupPath, string? Message, bool LayoutWarning = false);
 
 public sealed record SyncResult(SyncPlan Plan, string? BackupDirectory, IReadOnlyList<SyncItemResult> Results)
 {
+    public IEnumerable<string> LayoutWarnings => Results.Where(r => r.LayoutWarning)
+        .Select(r => $"{r.Item.RelativePath}: {r.Message}");
+
     public bool AllSucceeded => Results.All(r => r.Outcome != ItemOutcome.Failed);
 }
 
@@ -60,18 +63,10 @@ public sealed class SdSyncExecutor(IContiguityChecker? contiguity = null)
                 }
                 File.Move(tmp, dst, overwrite: true);
 
-                string? note = null;
-                if (item.RequiresContiguity && contiguity is not null)
-                {
-                    var frags = contiguity.CountFragments(dst);
-                    note = frags switch
-                    {
-                        null => "Contiguity could not be checked.",
-                        1 => "Verified contiguous.",
-                        _ => $"WARNING: file is in {frags} fragments; the MEGA65 cannot mount it. Reformat or defragment the card.",
-                    };
-                }
-                results.Add(new SyncItemResult(item, ItemOutcome.Written, backupPath, note));
+                FileLayout? layout = item.RequiresContiguity && contiguity != null
+                    ? FileLayout.Check(contiguity, dst) : null;
+                results.Add(new SyncItemResult(item, ItemOutcome.Written, backupPath, layout?.ToString(),
+                    layout is { Fragments: not 1 }));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

@@ -21,7 +21,7 @@ public sealed partial class DeviceViewModel : SerialPageViewModel
         services.ServedDiskChanged += () => DesktopUi.Invoke(() => ServedDisk = services.ServedDisk);
         UpdateTools();
 
-        // Watch the COM port: the USB/JTAG adapter disappears from Windows when the MEGA65 is
+        // Watch the serial port: the USB/JTAG adapter disappears from the port list when the MEGA65 is
         // switched off or unplugged. Only the list of port names is checked; the port is not opened.
         _watch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _watch.Tick += async (_, _) => await WatchPortAsync();
@@ -73,7 +73,7 @@ public sealed partial class DeviceViewModel : SerialPageViewModel
 
     [ObservableProperty] private string? _selectedEthernet;
     [ObservableProperty] private string _connectionText = "Not connected";
-    [ObservableProperty] private string _deviceText = "Plug in the USB/JTAG cable, choose its COM port and press Connect. The model, core and ROM are read automatically.";
+    [ObservableProperty] private string _deviceText = "Plug in the USB/JTAG cable, choose its serial port and press Connect. The model, core and ROM are read automatically.";
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private bool _runAfterLoad = true;
     [ObservableProperty] private bool _c64Mode;
@@ -100,7 +100,7 @@ public sealed partial class DeviceViewModel : SerialPageViewModel
     {
         if (SelectedPort is null)
         {
-            Status = Ports.Any(p => p.CouldBeMega65) ? "Choose the MEGA65's COM port."
+            Status = Ports.Any(p => p.CouldBeMega65) ? "Choose the MEGA65's serial port."
                 : "No MEGA65 found over USB/JTAG. Switch it on and plug in the USB cable, then press the refresh button.";
             return;
         }
@@ -139,7 +139,7 @@ public sealed partial class DeviceViewModel : SerialPageViewModel
             ConnectionText = services.LostPort is null ? "Not connected" : "Disconnected";
             DeviceText = services.LostPort is { } lost
                 ? $"Disconnected: {lost} has gone. The MEGA65 was switched off or its USB cable unplugged. It reconnects automatically when it comes back."
-                : "Plug in the USB/JTAG cable, choose its COM port and press Connect. The model, core and ROM are read automatically.";
+                : "Plug in the USB/JTAG cable, choose its serial port and press Connect. The model, core and ROM are read automatically.";
             return;
         }
         if (target.Kind == ConnectionKind.Serial) SelectedPort = target.Address;

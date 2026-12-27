@@ -68,6 +68,7 @@ public static class PageHelp
         new("What it does", " – Copies a set of files (for example a release package or a game collection) onto an SD card in this PC's card reader, only changing what is different."),
         new("Package", " – The files you want on the card: a downloaded .7z/.zip archive, or a folder."),
         new("SD card", " – The card in this PC's card reader."),
+        new("Check fragmentation", " – Select a disk image on the card to check whether its data is stored in one continuous run. This does not move or repair files."),
         new("Compare", " – Lists every file as new, changed or the same. Nothing is written yet."),
         new("Eject", " – Safely ejects the card from the card reader when you are done, so it can go back into the MEGA65."),
         new("Review and apply", " – Shows the changes for approval, backs up any file that will be replaced, then copies. Files are never deleted from the card."),
@@ -85,9 +86,9 @@ public static class PageHelp
 
     public static IReadOnlyList<HelpLine> Tools { get; } =
     [
-        new("Why they are needed", " – MEGA65 GUI talks to the MEGA65 through the official MEGA65 tools (m65, mega65_ftp, etherload). They are downloaded once from the Filehost."),
+        new("Why they are needed", " – MEGA65 GUI talks to the MEGA65 through the official MEGA65 tools (m65, mega65_ftp, etherload)."),
         new("Install device tools", " – Downloads the recommended (development) build, which has the newest fixes."),
-        new("Install 1.00 release instead", " – The older stable release. Some features, such as deleting folders on the card, do not work with it."),
+        new("Stable release", " – Downloads the latest stable build from the Filehost. Some features require a newer development build."),
         new("Use existing folder", " – Use tools you already have on this PC instead of downloading them."),
     ];
 

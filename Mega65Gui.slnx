@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Mega65Gui.App/Mega65Gui.App.csproj" />
     <Project Path="src/Mega65Gui.Core/Mega65Gui.Core.csproj" />
+    <Project Path="src/Mega65Gui.Desktop/Mega65Gui.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Mega65Gui.App.Tests/Mega65Gui.App.Tests.csproj" />

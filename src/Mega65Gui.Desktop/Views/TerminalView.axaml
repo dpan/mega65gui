@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.TerminalView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Terminal and remote keyboard" Classes="PageTitle" />
+      <TextBlock Text="Talk to the MEGA65's serial monitor over USB/JTAG, or type on the MEGA65 from this PC's keyboard. The monitor can change memory; use it with care." Classes="PageSubtitle" />
+      <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+        <ItemsControl ItemsSource="{x:Static vm:PageHelp.Terminal}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+      </Expander>
+    </StackPanel>
+    <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+      <Button Content="Open" Command="{Binding OpenCommand}" Margin="0,0,6,0" Classes="primary" IsVisible="{Binding IsOpen, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+      <Button Content="Close" Command="{Binding DisconnectCommand}" Margin="0,0,6,0" IsVisible="{Binding IsOpen, Converter={StaticResource BoolToVisible}}" />
+      <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,6,0" />
+      <Button Content="Save…" Command="{Binding SaveTranscriptCommand}" Margin="0,0,18,0" ToolTip.Tip="Save the terminal text to a file" />
+      <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsOpen}" Margin="0,0,18,0">
+        <Button Content="Version" Command="{Binding QuickCommand}" CommandParameter="h" Margin="0,0,6,0" ToolTip.Tip="h: show the monitor and core version" />
+        <Button Content="Registers" Command="{Binding QuickCommand}" CommandParameter="r" Margin="0,0,6,0" ToolTip.Tip="r: show the CPU registers" />
+        <Button Content="BASIC memory" Command="{Binding QuickCommand}" CommandParameter="m2001" ToolTip.Tip="m2001: show memory where BASIC programs start ($2001)" />
+      </StackPanel>
+      <ToggleButton x:Name="KeyboardToggle" IsChecked="{Binding KeyboardActive}" IsEnabled="{Binding IsOpen}" ToolTip.Tip="While on, keys typed in the box below are pressed on the MEGA65">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{v:Symbol ◉}" Margin="0,0,6,0" Classes="Icon" />
+          <TextBlock Text="Remote keyboard" />
+        </StackPanel>
+      </ToggleButton>
+    </StackPanel>
+    <Expander DockPanel.Dock="Top" Header="Developer: memory dump and breakpoints" Margin="0,0,0,8" IsEnabled="{Binding IsOpen}" HorizontalAlignment="Stretch">
+      <StackPanel Margin="0,8,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+          <TextBlock Text="Save memory from $" Classes="Label" />
+          <TextBox Text="{Binding DumpStart, UpdateSourceTrigger=PropertyChanged}" Width="90" FontFamily="monospace" ToolTip.Tip="Start address in hex (up to 28 bits, e.g. 2001, 20000, FFD3000)" />
+          <TextBlock Text="length $" Margin="10,0,8,0" Classes="Label" />
+          <TextBox Text="{Binding DumpLength, UpdateSourceTrigger=PropertyChanged}" Width="80" FontFamily="monospace" ToolTip.Tip="Number of bytes in hex (up to 100000 = 1 MB). About 1.3 KB per second." />
+          <Button Content="Save to file…" Command="{Binding DumpMemoryCommand}" Margin="10,0,0,0" />
+          <ProgressBar Width="120" Height="4" Margin="10,0,0,0" Value="{Binding DumpProgress}" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Breakpoint at $" Classes="Label" />
+          <TextBox Text="{Binding BreakAddress, UpdateSourceTrigger=PropertyChanged}" Width="90" FontFamily="monospace" ToolTip.Tip="CPU address in hex (0000-FFFF)" />
+          <Button Content="Set" Command="{Binding SetBreakpointCommand}" Margin="10,0,6,0" ToolTip.Tip="Stop the CPU when it reaches this address" />
+          <Button Content="Clear and continue" Command="{Binding ContinueCommand}" ToolTip.Tip="Remove the breakpoint and let the CPU run again" />
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+    <Border x:Name="KeyCapture" DockPanel.Dock="Top" Margin="0,0,0,8" Padding="12,8" CornerRadius="6" Focusable="True" BorderThickness="2" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsVisible="{Binding KeyboardActive, Converter={StaticResource BoolToVisible}}">
+      <StackPanel>
+        <TextBlock TextWrapping="Wrap">
+          <Run FontWeight="SemiBold" Text="Typing goes to the MEGA65." />
+          <Run Text="Click here to focus. Enter = RETURN, Backspace = INST/DEL, arrows, Home (Shift+Home = CLR), Esc = RUN/STOP, Tab = TAB, F1–F12, Scroll Lock = NO SCROLL. Ctrl or Alt with a letter or digit presses it with CTRL or ALT." /></TextBlock>
+        <WrapPanel Margin="0,8,0,0">
+          <ToggleButton Content="CTRL" IsChecked="{Binding HoldCtrl}" ToolTip.Tip="Hold CTRL for the next key" />
+          <ToggleButton Content="MEGA" IsChecked="{Binding HoldMega}" ToolTip.Tip="Hold the MEGA key for the next key" />
+          <ToggleButton Content="ALT" IsChecked="{Binding HoldAlt}" Margin="0,0,12,4" ToolTip.Tip="Hold ALT for the next key" />
+          <Button Content="RUN/STOP" CommandParameter="RunStop" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="ESC" CommandParameter="Escape" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="TAB" CommandParameter="Tab" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="HELP" CommandParameter="Help" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="NO SCROLL" CommandParameter="NoScroll" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="CLR HOME" CommandParameter="Home" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="↑" CommandParameter="UpArrow" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" ToolTip.Tip="The ↑ key (next to RESTORE)" />
+          <Button Content="←" CommandParameter="LeftArrow" Margin="0,0,4,4" Command="{Binding PressKeyCommand}" Focusable="False" ToolTip.Tip="The ← key (next to 1)" />
+          <Button Content="F9" CommandParameter="F9" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="F10" CommandParameter="F10" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="F11" CommandParameter="F11" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="F12" CommandParameter="F12" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="F13" CommandParameter="F13" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+          <Button Content="F14" CommandParameter="F14" Command="{Binding PressKeyCommand}" Focusable="False" Margin="0,0,4,4" />
+        </WrapPanel>
+        <TextBlock Text="RESTORE, CAPS LOCK and 40/80 are wired separately from the keyboard matrix, so they cannot be pressed remotely." Classes="Muted" />
+      </StackPanel>
+    </Border>
+    <Grid DockPanel.Dock="Bottom" Margin="0,8,0,0" IsEnabled="{Binding IsOpen}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="CommandInput" Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}" FontFamily="monospace" ToolTip.Tip="Monitor command, e.g. h (version), r (registers), m2001 (memory), d2001 (disassemble). Press Enter to send." />
+      <Button Grid.Column="1" Content="Send" Command="{Binding SendCommand}" Margin="6,0,0,0" />
+    </Grid>
+    <Border CornerRadius="6" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+      <TextBox x:Name="Output" Text="{Binding Transcript, Mode=OneWay}" IsReadOnly="True" FontFamily="monospace" FontSize="12" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Padding="8" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+    </Border>
+  </DockPanel>
+</UserControl>

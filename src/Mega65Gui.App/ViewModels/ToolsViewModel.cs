@@ -32,10 +32,13 @@ public sealed partial class ToolsViewModel : PageViewModel
         Executables.Clear();
         if (t is null)
         {
-            InstalledText = "Not installed. The Device page needs the official MEGA65 command-line tools (m65, mega65_ftp, etherload) to talk to your MEGA65. Click Install device tools; the development build is recommended because it includes etherload for Ethernet.";
+            InstalledText = "No device tools detected. Select an existing folder or install the tools from the Filehost. Ethernet requires etherload.";
             return;
         }
-        InstalledText = $"Version {t.Version ?? "unknown"} · {t.Source} · installed {t.InstalledAt.LocalDateTime:g}";
+        InstalledText = t.Source;
+        if (t.Version is { } version) InstalledText += $" · Version {version}";
+        if (t.InstalledAt is { } date && t.Source.StartsWith("Filehost ", StringComparison.Ordinal))
+            InstalledText += $" · installed {date.LocalDateTime:g}";
         foreach (var e in t.Executables.OrderBy(e => e.Key)) Executables.Add(e);
     }
 

@@ -118,6 +118,40 @@ public class DeviceTests
     }
 
     [Fact]
+    public void PathDiscoveryRespectsOrderAndAllowsSeparateToolDirectories()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string Add(string folder, string name)
+            {
+                var dir = root.CreateSubdirectory(folder);
+                var file = Path.Combine(dir.FullName, OperatingSystem.IsWindows() ? name + ".exe" : name);
+                File.WriteAllText(file, "");
+                if (!OperatingSystem.IsWindows())
+                    File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                return file;
+            }
+
+            var first = Add("first bin", "m65");
+            var second = Add("second", "m65");
+            var ftp = Add("second", "mega65_ftp");
+            var path = string.Join(Path.PathSeparator, ".", Path.GetDirectoryName(first), Path.GetDirectoryName(second));
+            Assert.Null(ToolManager.FindOnPath(null));
+            Assert.Null(ToolManager.FindOnPath(Path.GetDirectoryName(first)));
+            var tools = Assert.IsType<ToolInstallation>(ToolManager.FindOnPath(path));
+            Assert.Equal(first, tools.PathOf("m65"));
+            Assert.Equal(ftp, tools.PathOf("mega65_ftp"));
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(first, UnixFileMode.UserRead);
+                Assert.Equal(second, ToolManager.FindOnPath(path)?.PathOf("m65"));
+            }
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
     public void ParsesToolVersion()
     {
         Assert.Equal("20261005.14-develo-44c63d2", ToolManager.ParseVersion("m65 - usage\nVersion: 20261005.14-develo-44c63d2\n"));

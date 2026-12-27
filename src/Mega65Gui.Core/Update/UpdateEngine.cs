@@ -207,7 +207,8 @@ public sealed class UpdateEngine(
             var failed = result.Results.Where(r => r.Outcome == ItemOutcome.Failed).ToList();
             Set(8, failed.Count == 0 ? StepStatus.Done : StepStatus.Failed,
                 $"{written} written, {result.Results.Count(r => r.Outcome == ItemOutcome.Skipped)} skipped, {failed.Count} failed."
-                + string.Concat(failed.Select(f => $"\n  {f.Item.RelativePath}: {f.Message}")));
+                + string.Concat(failed.Select(f => $"\n  {f.Item.RelativePath}: {f.Message}"))
+                + string.Concat(result.LayoutWarnings.Select(w => $"\n  {w}")));
         }
         else
         {

@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.CatalogueView">
+  <DockPanel>
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition />
+        <ColumnDefinition Width="150" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+        <TextBlock Text="MEGA65 File Host" Classes="PageTitle" />
+        <TextBlock Text="{Binding CacheInfo}" Classes="Muted" />
+      </StackPanel>
+      <Grid Grid.Column="1" Margin="0,0,6,0" VerticalAlignment="Center">
+        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="28,4,8,4" ToolTip.Tip="Search titles, authors and tags" />
+        <TextBlock Text="{v:Symbol ⌕}" FontSize="12" Margin="10,0,0,0" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Classes="Icon" />
+      </Grid>
+      <ComboBox Grid.Column="2" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}" PlaceholderText="All" Margin="0,0,10,0" VerticalAlignment="Center" HorizontalAlignment="Stretch" />
+      <CheckBox Grid.Column="3" Content="Official" IsChecked="{Binding OfficialOnly}" VerticalAlignment="Center" Margin="0,0,6,0" />
+      <Button Grid.Column="4" Command="{Binding RefreshCommand}" CommandParameter="{x:Static vm:Flags.True}" VerticalAlignment="Center" ToolTip.Tip="Refresh from the Filehost">
+        <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+    </Grid>
+    <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="11*" MinWidth="240" />
+        <ColumnDefinition Width="10" />
+        <ColumnDefinition Width="9*" MinWidth="260" />
+      </Grid.ColumnDefinitions>
+      <GridSplitter Grid.Column="1" Width="10" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" ToolTip.Tip="Drag to resize the list and the details" />
+      <Border Padding="2" Margin="0" Classes="Card">
+        <DataGrid ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedFile}" BorderThickness="0" Background="Transparent" SelectionMode="Single">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Title" Width="182">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Category" Width="92" Binding="{Binding Category}" />
+            <DataGridTemplateColumn Header="Author" Width="90">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding Author}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Updated" Width="104" Binding="{Binding Updated, StringFormat='{}{0:d}'}" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+      <Border Grid.Column="2" Margin="0" Classes="Card">
+        <Grid>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding ViewingFileId, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}">
+            <TextBlock Text="{v:Symbol ▥}" FontSize="28" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Classes="Icon" />
+            <TextBlock Text="Select a file to see details and versions" Margin="0,8,0,0" Classes="Muted" />
+          </StackPanel>
+          <DockPanel IsVisible="{Binding ViewingFileId, Converter={StaticResource NullToCollapsed}}">
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+              <ProgressBar Value="{Binding DownloadPercent}" Height="2" Maximum="100" Margin="0,0,0,8" />
+              <StackPanel Orientation="Horizontal">
+                <Button Command="{Binding DownloadCommand}" Margin="0,0,6,0" Classes="primary">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{v:Symbol ↓}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+                    <TextBlock Text="Download" />
+                  </StackPanel></Button>
+                <Button Content="Show in folder" Command="{Binding ShowInFolderCommand}" Margin="0,0,6,0" IsVisible="{Binding SelectedVersion.LocalPath, Converter={StaticResource NullToCollapsed}}" />
+                <Button Content="Open on website" Command="{Binding OpenOnWebsiteCommand}" />
+              </StackPanel>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="{Binding Detail.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Margin="0,2,0,8" Classes="Muted" IsVisible="{Binding Detail.IsAvailable, Converter={StaticResource BoolToVisible}}">
+                  <Run Text="{Binding Detail.Category}" /> · <Run Text="{Binding Detail.Type}" /> · <Run Text="{Binding Detail.Author}" /> · <Run Text="{Binding Detail.Downloads}" /> downloads
+                                    </TextBlock>
+                <TextBlock TextWrapping="Wrap" FontSize="12.5" MaxHeight="220" Inlines="{Binding Detail.Description, Converter={StaticResource Description}}" />
+                <StackPanel Margin="0,10,0,0" IsVisible="{Binding LinkedFiles.Count, Converter={StaticResource NullToCollapsed}}">
+                  <TextBlock Text="Linked files" Classes="SectionTitle" />
+                  <ItemsControl ItemsSource="{Binding LinkedFiles}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button HorizontalAlignment="Left" Margin="0,0,0,4" Command="{Binding $parent[ItemsControl].DataContext.OpenLinkedCommand}" CommandParameter="{Binding}">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{v:Symbol ⚿}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+                            <TextBlock Text="{Binding Label}" />
+                          </StackPanel></Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <StackPanel Margin="0,10,0,0" IsVisible="{Binding Versions.Count, Converter={StaticResource NullToCollapsed}}">
+                  <TextBlock Text="Versions" Classes="SectionTitle" />
+                  <DataGrid ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" MaxHeight="200" SelectionMode="Single">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Release" Width="70" Binding="{Binding Release}" />
+                      <DataGridTemplateColumn Header="File" Width="185" CellTemplate="{StaticResource VersionFileName}"/>
+                      <DataGridTextColumn Header="Published" Width="88" Binding="{Binding Row.Published}" />
+                      <DataGridTemplateColumn Header="" Width="28" CellTemplate="{StaticResource CurrentVersionMark}"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                  <TextBlock Text="{Binding SelectedVersion.Row.Comment}" Margin="0,6,0,0" Classes="Muted" />
+                </StackPanel>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.CardBrowserView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="SD Card Browser" Classes="PageTitle" />
+      <TextBlock Text="Your PC on the left, the SD card inside the MEGA65 on the right. Drag files and folders between them, or from the file manager onto the card." Classes="PageSubtitle" />
+      <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+        <ItemsControl ItemsSource="{x:Static vm:PageHelp.CardBrowser}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+      </Expander>
+    </StackPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <ContentControl DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+      <Expander Header="Card tool output" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+        <ListBox ItemsSource="{Binding Output}" Height="110" FontFamily="monospace" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource LogLine}"/>
+      </Expander>
+    </DockPanel>
+    <Border DockPanel.Dock="Top" CornerRadius="6" Padding="12,8" Margin="0,0,0,8" BorderThickness="1" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" IsVisible="{Binding IsOpen, Converter={StaticResource BoolToVisible}}">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{v:Symbol ⚠}" Margin="0,0,10,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" Classes="Icon" />
+        <TextBlock TextWrapping="Wrap">
+          <Run FontWeight="SemiBold" Text="Card open: the MEGA65 is running the file-transfer helper." />
+          <Run Text="It resets when you close the card, leave this page or after 90 seconds without use." /></TextBlock>
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Margin="0,0,0,8" Padding="12,8" Classes="Card" IsVisible="{Binding IsTransferring, Converter={StaticResource BoolToVisible}}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding TransferText}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" />
+          <ProgressBar Value="{Binding TransferPercent}" Maximum="100" Height="6" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Stop" Command="{Binding StopTransferCommand}" Margin="12,0,0,0" ToolTip.Tip="Stop after the file being copied" />
+      </Grid>
+    </Border>
+    <Grid IsEnabled="{Binding IsTransferring, Converter={StaticResource Not}}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <Border Margin="0" Padding="8" Classes="Card">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{v:Symbol Laptop}" Margin="2,0,8,0" Classes="Icon" ToolTip.Tip="This PC" />
+            <TextBlock Grid.Column="1" Text="{Binding LocalPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LocalPath}" />
+            <Button Grid.Column="2" Command="{Binding LocalUpCommand}" Margin="6,0,0,0" ToolTip.Tip="Up one folder">
+              <TextBlock Text="{v:Symbol ▥}" FontSize="12" Classes="Icon" /></Button>
+            <Button Grid.Column="3" Command="{Binding LocalRefreshCommand}" Margin="4,0,0,0" ToolTip.Tip="Refresh">
+              <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+            <Button Grid.Column="4" Command="{Binding BrowseLocalCommand}" Margin="4,0,0,0" ToolTip.Tip="Choose folder">
+              <TextBlock Text="{v:Symbol ▸}" FontSize="12" Classes="Icon" /></Button>
+          </Grid>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Card reader:" VerticalAlignment="Center" Margin="2,0,8,0" Classes="Muted" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}" ToolTip.Tip="An SD card in this PC's card reader" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="2" Command="{Binding RefreshDrivesCommand}" Margin="4,0,0,0" ToolTip.Tip="Look for card readers again">
+              <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+            <Button Grid.Column="3" Content="Eject" Command="{Binding EjectLocalCommand}" Margin="4,0,0,0" IsEnabled="{Binding LocalIsRemovable}" ToolTip.Tip="Safely eject the card in this PC's reader" />
+          </Grid>
+          <CheckBox DockPanel.Dock="Top" Content="Show all files" IsChecked="{Binding ShowAllFiles, Mode=TwoWay}"
+                    IsVisible="{Binding IsDownloadsFolder}" Margin="2,0,0,4"
+                    ToolTip.Tip="Show other files, including ZIP archives. Folders are always visible." />
+          <DataGrid x:Name="LocalList" ItemsSource="{Binding LocalItems}" SelectionMode="Extended" BorderThickness="0" Background="Transparent" DragDrop.AllowDrop="True">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn Header="Name" Width="230">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <DockPanel Margin="6,0" VerticalAlignment="Center">
+                      <TextBlock Width="20" Margin="0" Classes="Icon" FontSize="12" VerticalAlignment="Center" Text="{Binding IsDirectory, Converter={StaticResource FolderGlyph}}"></TextBlock>
+                      <TextBlock Margin="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Size" Width="80" Binding="{Binding Size, StringFormat='{}{0:N0}'}" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+        <Button Command="{Binding UploadCommand}" CommandParameter="{Binding SelectedItems, ElementName=LocalList}" Margin="0,0,0,8" Classes="primary" ToolTip.Tip="Copy the selected PC files and folders to the card">
+          <TextBlock Text="{v:Symbol ←}" Classes="Icon" /></Button>
+        <Button Command="{Binding DownloadSelectedCommand}" CommandParameter="{Binding SelectedItems, ElementName=RemoteList}" ToolTip.Tip="Copy the selected card files and folders to the PC folder">
+          <TextBlock Text="{v:Symbol →}" Classes="Icon" /></Button>
+      </StackPanel>
+      <Border Grid.Column="2" Margin="0" Padding="8" Classes="Card">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{v:Symbol ↔}" Margin="2,0,8,0" Classes="Icon" ToolTip.Tip="SD card in the MEGA65" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+              <Run Text="MEGA65:" />
+              <Run Text="{Binding RemotePath}" />
+              <Run Text="  " />
+              <Run Text="{Binding CardSpace}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /></TextBlock>
+            <Button Grid.Column="2" Command="{Binding RemoteUpCommand}" Margin="6,0,0,0" IsEnabled="{Binding IsOpen}" ToolTip.Tip="Up one folder">
+              <TextBlock Text="{v:Symbol ▥}" FontSize="12" Classes="Icon" /></Button>
+            <Button Grid.Column="3" Command="{Binding RemoteRefreshCommand}" Margin="4,0,0,0" IsEnabled="{Binding IsOpen}" ToolTip.Tip="Refresh">
+              <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+            <Button Grid.Column="4" Command="{Binding CloseCardCommand}" Margin="4,0,0,0" IsEnabled="{Binding IsOpen}" ToolTip.Tip="Close the card connection (resets the MEGA65)">
+              <TextBlock Text="{v:Symbol ×}" FontSize="12" Classes="Icon" /></Button>
+          </Grid>
+          <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" IsEnabled="{Binding IsOpen}">
+            <Button Content="New folder" Command="{Binding NewFolderCommand}" Margin="0,0,4,4" />
+            <Button Content="Rename" Command="{Binding RenameCommand}" CommandParameter="{Binding SelectedItems, ElementName=RemoteList}" Margin="0,0,4,4" />
+            <Button Content="Delete" Command="{Binding DeleteCommand}" CommandParameter="{Binding SelectedItems, ElementName=RemoteList}" Margin="0,0,4,4" />
+            <Button Content="Mount D81" Command="{Binding MountCommand}" CommandParameter="{Binding SelectedItems, ElementName=RemoteList}" Margin="0,0,4,4" ToolTip.Tip="Mount the selected disk image as drive 8" />
+            <Button Content="Info" Command="{Binding InfoCommand}" CommandParameter="{Binding SelectedItems, ElementName=RemoteList}" Margin="0,0,4,4" ToolTip.Tip="Show where the file is stored on the card (fragmentation)" />
+            <Button Content="Card space" Command="{Binding CardInfoCommand}" Margin="0,0,12,4" ToolTip.Tip="Count the free space and list the ROMs on the card (slow on large cards)" />
+            <CheckBox Content="Capital names" IsChecked="{Binding UpperCaseNames}" Margin="0,0,4,4" ToolTip.Tip="Write file and folder names to the card in capitals" />
+          </WrapPanel>
+          <Grid>
+            <DataGrid x:Name="RemoteList" ItemsSource="{Binding RemoteItems}" SelectionMode="Extended" BorderThickness="0" Background="Transparent" DragDrop.AllowDrop="True">
+              <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Name" Width="230">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding ShortName}">
+                        <TextBlock Width="20" Margin="0" Classes="Icon" FontSize="12" VerticalAlignment="Center" Text="{Binding IsDirectory, Converter={StaticResource FolderGlyph}}"></TextBlock>
+                        <TextBlock Margin="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Size" Width="80" Binding="{Binding Size, StringFormat='{}{0:N0}'}" />
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding IsConnected, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+              <TextBlock Text="{v:Symbol ↔}" FontSize="28" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Classes="Icon" />
+              <TextBlock Text="No MEGA65 connected" HorizontalAlignment="Center" Margin="0,8,0,4" />
+              <TextBlock HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="300" TextWrapping="Wrap" Text="This page reaches the SD card while it is inside the MEGA65, over the USB cable. Connect on the Device page first. If the card is in this PC's card reader, use SD Card Sync or the file manager instead." Classes="Muted" />
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                <Button Content="Device page" Command="{Binding OpenDeviceCommand}" Margin="0,0,8,0" Classes="primary" />
+                <Button Content="SD Card Sync" Command="{Binding OpenSdSyncCommand}" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!IsOpen" />
+                  <Binding Path="IsConnected" />
+                </MultiBinding>
+              </StackPanel.IsVisible>
+              <TextBlock Text="{v:Symbol ↔}" FontSize="28" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Classes="Icon" />
+              <TextBlock Text="The MEGA65's SD card is not open" HorizontalAlignment="Center" Margin="0,8,0,4" />
+              <TextBlock HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="280" Text="Opening loads a helper into the MEGA65's memory, so anything unsaved in memory is lost, and the MEGA65 resets when the connection closes." Classes="Muted" />
+              <Button Content="Open card" Command="{Binding OpenCardCommand}" HorizontalAlignment="Center" Margin="0,10,0,0" Classes="primary" />
+            </StackPanel>
+          </Grid>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

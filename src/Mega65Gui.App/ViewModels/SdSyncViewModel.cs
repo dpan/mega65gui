@@ -21,7 +21,7 @@ public sealed partial class SdSyncViewModel(AppServices services) : PageViewMode
     [ObservableProperty] private bool _hideUnchanged = true;
     [ObservableProperty] private bool _canApply;
 
-    partial void OnHideUnchangedChanged(bool value) => ShowPlan();
+    partial void OnHideUnchangedChanged(bool value) => ShowItems();
 
     [RelayCommand]
     private void BrowsePackageFile()
@@ -38,6 +38,21 @@ public sealed partial class SdSyncViewModel(AppServices services) : PageViewMode
     }
 
     [RelayCommand]
+    private Task CheckFragmentationAsync() => GuardAsync(async () =>
+    {
+        var picker = new OpenFileDialog
+        {
+            Title = "Check a disk image on the card",
+            Filter = "Disk images|*.d64;*.D64;*.d65;*.D65;*.d81;*.D81|All files|*.*",
+            InitialDirectory = SdCardPath
+        };
+        if (picker.ShowDialog() != true) return;
+        Status = "Checking file layout…";
+        var layout = await Task.Run(() => FileLayout.Check(services.Contiguity, picker.FileName));
+        Status = $"{Path.GetFileName(picker.FileName)}: {layout}";
+    });
+
+    [RelayCommand]
     private void EjectCard() => Status = CardEjector.EjectCard(SdCardPath);
 
     [RelayCommand]
@@ -48,14 +63,16 @@ public sealed partial class SdSyncViewModel(AppServices services) : PageViewMode
     }
 
     [RelayCommand]
-    private Task CompareAsync() => GuardAsync(async () =>
+    private Task CompareAsync() => GuardAsync(RefreshPlanAsync, "Comparing…");
+
+    private async Task RefreshPlanAsync()
     {
         var source = await ResolveSourceAsync();
         var progress = new Progress<string>(s => Status = s);
         _plan = await Task.Run(() => new SdSyncPlanner().PlanAsync(source, SdCardPath, progress));
         ShowPlan();
         Status = "";
-    }, "Comparing…");
+    }
 
     private async Task<string> ResolveSourceAsync()
     {
@@ -67,12 +84,18 @@ public sealed partial class SdSyncViewModel(AppServices services) : PageViewMode
         return pkg.SdCardRoot ?? dest;
     }
 
-    private void ShowPlan()
+    private void ShowItems()
     {
         Items.Clear();
-        Warnings.Clear();
         if (_plan is null) return;
         foreach (var i in _plan.Items.Where(i => !HideUnchanged || i.Action != SyncAction.Unchanged)) Items.Add(i);
+    }
+
+    private void ShowPlan()
+    {
+        ShowItems();
+        Warnings.Clear();
+        if (_plan is null) return;
         foreach (var w in _plan.Warnings) Warnings.Add(w);
         var n = _plan.Items.GroupBy(i => i.Action).ToDictionary(g => g.Key, g => g.Count());
         Summary = $"{n.GetValueOrDefault(SyncAction.Add)} to add · {n.GetValueOrDefault(SyncAction.Replace)} to replace · " +
@@ -89,11 +112,13 @@ public sealed partial class SdSyncViewModel(AppServices services) : PageViewMode
         var progress = new Progress<string>(s => Status = s);
         var result = await Task.Run(() => new SdSyncExecutor(services.Contiguity).ApplyAsync(_plan, approved, services.Paths.Backups, progress));
         var failed = result.Results.Where(r => r.Outcome == ItemOutcome.Failed).ToList();
-        var notes = result.Results.Where(r => r.Message?.StartsWith("WARNING") == true).Select(r => $"{r.Item.RelativePath}: {r.Message}");
+        try { await RefreshPlanAsync(); }
+        finally
+        {
+            foreach (var warning in result.LayoutWarnings) Warnings.Add(warning);
+        }
         Status = failed.Count == 0
             ? $"Applied {result.Results.Count(r => r.Outcome == ItemOutcome.Written)} change(s)." + (result.BackupDirectory is null ? "" : $" Backups: {result.BackupDirectory}")
             : $"{failed.Count} change(s) failed: {string.Join("; ", failed.Select(f => $"{f.Item.RelativePath} – {f.Message}"))}";
-        foreach (var n in notes) Warnings.Add(n);
-        await CompareAsync();
     }, "Applying…");
 }

@@ -8,18 +8,24 @@ namespace Mega65Gui.Core.Tools;
 
 public enum ToolChannel { Release, Development }
 
-/// <summary>Where the official mega65-tools Windows builds are published on the Filehost.</summary>
+/// <summary>Where the official mega65-tools builds are published on the Filehost.</summary>
 public static class OfficialToolPackages
 {
     public const string WindowsRelease = "06c55815-7826-4ad6-be0e-b8dc5e721b6d";
     public const string WindowsDevelopment = "658322fd-e586-4b4f-a991-89470b269b4a";
 
-    public static string FileIdFor(ToolChannel channel) =>
-        channel == ToolChannel.Release ? WindowsRelease : WindowsDevelopment;
+    public static string FileIdFor(ToolChannel channel)
+    {
+        bool stable = channel == ToolChannel.Release;
+        if (OperatingSystem.IsWindows()) return stable ? WindowsRelease : WindowsDevelopment;
+        if (OperatingSystem.IsMacOS()) return stable ? "57f855b9-a758-49df-ba7c-d120c4d1241d" : "7d96641c-b306-49cf-80ff-ea1e5d00c9d1";
+        if (OperatingSystem.IsLinux()) return stable ? "e3ec875c-ca31-44fc-a268-ab6f9990e004" : "2b7bd912-1181-447c-a489-223f16b764c1";
+        throw new PlatformNotSupportedException();
+    }
 }
 
 public sealed record ToolInstallation(string Folder, IReadOnlyDictionary<string, string> Executables, string? Version,
-    string Source, DateTimeOffset InstalledAt)
+    string Source, DateTimeOffset? InstalledAt)
 {
     public string? PathOf(string tool) => Executables.TryGetValue(tool, out var p) ? p : null;
     public bool Has(string tool) => Executables.ContainsKey(tool);
@@ -31,11 +37,45 @@ public sealed record ToolInstallation(string Folder, IReadOnlyDictionary<string,
 /// </summary>
 public sealed partial class ToolManager(AppPaths paths, IProcessRunner runner)
 {
-    public static readonly string[] KnownTools = ["m65", "mega65_ftp", "etherload", "romdiff", "bit2core", "bit2mcs"];
+    public static readonly string[] KnownTools = ["m65", "mega65_ftp", "etherload", "romdiff", "bit2core", "bit2mcs", "coretool"];
 
     private string StateFile => Path.Combine(paths.Tools, "installed.json");
 
     public ToolInstallation? Current { get; private set; }
+
+    public void Discover() => Current ??= FindOnPath(Environment.GetEnvironmentVariable("PATH"));
+
+    internal static ToolInstallation? FindOnPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path)) return null;
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in path.Split(Path.PathSeparator).Where(Path.IsPathFullyQualified).Distinct())
+        {
+            foreach (var tool in KnownTools)
+            {
+                if (files.ContainsKey(tool)) continue;
+                var file = Path.Combine(dir, OperatingSystem.IsWindows() ? tool + ".exe" : tool);
+                if (IsExecutable(file)) files[tool] = file;
+                else if (OperatingSystem.IsMacOS() && IsExecutable(file + ".osx")) files[tool] = file + ".osx";
+            }
+            if (files.Count == KnownTools.Length) break;
+        }
+        if (!files.TryGetValue("m65", out var m65) || !files.ContainsKey("mega65_ftp")) return null;
+        return new ToolInstallation(Path.GetDirectoryName(m65)!, files, null, "PATH", null);
+    }
+
+    private static bool IsExecutable(string file)
+    {
+        if (!File.Exists(file)) return false;
+        if (OperatingSystem.IsWindows()) return true;
+        try
+        {
+            const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            return (File.GetUnixFileMode(file) & execute) != 0;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
 
     public ToolInstallation? Load()
     {
@@ -51,7 +91,7 @@ public sealed partial class ToolManager(AppPaths paths, IProcessRunner runner)
         var exes = Locate(folder);
         if (!exes.ContainsKey("m65") && !exes.ContainsKey("mega65_ftp"))
             throw new FileNotFoundException("No m65 or mega65_ftp executable was found in that folder.");
-        var install = new ToolInstallation(folder, exes, await ReadVersionAsync(exes, ct), $"Folder: {folder}", DateTimeOffset.Now);
+        var install = new ToolInstallation(folder, exes, await ReadVersionAsync(exes, ct), $"Folder: {folder}", null);
         Save(install);
         return install;
     }
@@ -72,6 +112,9 @@ public sealed partial class ToolManager(AppPaths paths, IProcessRunner runner)
         await PackageExtractor.ExtractAsync(downloads.PathOf(manifest), folder, ct);
 
         var exes = Locate(folder);
+        if (!OperatingSystem.IsWindows())
+            foreach (var exe in exes.Values)
+                File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         if (exes.Count == 0) throw new InvalidDataException("The tools package contained no recognised executables.");
         var install = new ToolInstallation(folder, exes, await ReadVersionAsync(exes, ct),
             $"Filehost {channel}: {latest.FileName} (sha256 {manifest.Sha256})", DateTimeOffset.Now);
@@ -87,7 +130,7 @@ public sealed partial class ToolManager(AppPaths paths, IProcessRunner runner)
             var name = Path.GetFileNameWithoutExtension(file);
             var ext = Path.GetExtension(file);
             if (!KnownTools.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
-            if (OperatingSystem.IsWindows() ? !ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) : ext.Length > 0) continue;
+            if (OperatingSystem.IsWindows() ? !ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) : ext.Length > 0 && !(OperatingSystem.IsMacOS() && ext == ".osx")) continue;
             result.TryAdd(name.ToLowerInvariant(), file);
         }
         return result;

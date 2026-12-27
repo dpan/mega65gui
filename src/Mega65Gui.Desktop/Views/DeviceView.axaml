@@ -1,0 +1,235 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.DeviceView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Device" Classes="PageTitle" />
+      <TextBlock Text="Connect over USB/JTAG or Ethernet, control the machine and manage its SD card remotely." Classes="PageSubtitle" />
+      <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+        <ItemsControl ItemsSource="{x:Static vm:PageHelp.Device}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+      </Expander>
+    </StackPanel>
+    <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+    <Border DockPanel.Dock="Top" CornerRadius="6" Padding="12,10" Margin="0,0,0,10" BorderThickness="1" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" IsVisible="{Binding ToolsMissing, Converter={StaticResource BoolToVisible}}">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Command="{Binding InstallToolsCommand}" IsEnabled="{Binding InstallingTools, Converter={StaticResource Not}}" VerticalAlignment="Center" Classes="primary">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{v:Symbol ↓}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+            <TextBlock Text="Install device tools" />
+          </StackPanel></Button>
+        <TextBlock Text="{v:Symbol ⚠}" FontSize="18" Margin="0,0,12,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" Classes="Icon" />
+        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock Text="Device tools needed" FontWeight="SemiBold" />
+          <TextBlock Text="Connecting to your MEGA65 uses the official command-line tools (m65, mega65_ftp, etherload). One click downloads them from the Filehost." Classes="Muted" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="400" />
+        <ColumnDefinition Width="12" />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,12,0">
+          <Border Classes="Card">
+            <StackPanel>
+              <TextBlock Text="Connection" Classes="SectionTitle" />
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="70" />
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="USB/JTAG" Classes="Label" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Ports}" SelectedValue="{Binding SelectedPort}" Margin="0,0,6,0" SelectedValueBinding="{Binding Name}" DisplayMemberBinding="{Binding Label}" HorizontalAlignment="Stretch" />
+                <Button Grid.Column="2" Command="{Binding RefreshPortsCommand}" Margin="0,0,6,0" ToolTip.Tip="Refresh ports">
+                  <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+                <Button Grid.Column="3" Content="Connect" Command="{Binding ConnectSerialCommand}" Classes="primary" />
+              </Grid>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="70" />
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Ethernet" Classes="Label" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding EthernetDevices}" SelectedItem="{Binding SelectedEthernet}" Margin="0,0,6,0" HorizontalAlignment="Stretch" />
+                <Button Grid.Column="2" Content="Find" Command="{Binding DiscoverEthernetCommand}" Margin="0,0,6,0" />
+                <Button Grid.Column="3" Content="Use" Command="{Binding ConnectEthernetCommand}" />
+              </Grid>
+              <TextBlock Margin="0,6,0,0" Text="Ethernet needs core 0.96+, DIP switch 2 ON and SHIFT+£ pressed on the MEGA65 (the power LED blinks green/yellow). This PC needs IPv6 on its network adapter." Classes="Muted" />
+            </StackPanel>
+          </Border>
+          <Border Classes="Card">
+            <StackPanel>
+              <TextBlock Text="{Binding ConnectionText}" Classes="SectionTitle" />
+              <TextBlock Text="{Binding DeviceText}" Classes="Muted" />
+            </StackPanel>
+          </Border>
+          <Border IsEnabled="{Binding IsConnected}" Classes="Card">
+            <StackPanel>
+              <TextBlock Text="Control" Classes="SectionTitle" />
+              <UniformGrid Columns="4" Margin="0,0,0,10">
+                <Button HorizontalAlignment="Stretch" Content="Reset" Command="{Binding ResetCommand}" Margin="0,0,4,0" />
+                <Button HorizontalAlignment="Stretch" Content="C64" Command="{Binding GoC64Command}" Margin="2,0" ToolTip.Tip="Switch to C64 mode" />
+                <Button HorizontalAlignment="Stretch" Content="MEGA65" Command="{Binding GoMega65Command}" Margin="2,0" ToolTip.Tip="Switch to MEGA65 mode" />
+                <Button HorizontalAlignment="Stretch" Command="{Binding ScreenshotCommand}" Margin="4,0,0,0" ToolTip.Tip="Screenshot (USB/JTAG)">
+                  <TextBlock Text="{v:Symbol ◉}" Classes="Icon" /></Button>
+              </UniformGrid>
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition />
+                  <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Without a reset" Classes="Label" />
+                <Button Grid.Column="1" HorizontalAlignment="Stretch" Content="Go 64" Command="{Binding Go64NoResetCommand}" Margin="0,0,2,0" ToolTip.Tip="Switch to C64 mode as GO64 does, without restarting (USB/JTAG)" />
+                <Button Grid.Column="2" HorizontalAlignment="Stretch" Content="Go 65" Command="{Binding Go65NoResetCommand}" Margin="2,0,0,0" ToolTip.Tip="Back to MEGA65 mode from C64 mode by typing SYS 58552 (USB/JTAG)" />
+              </Grid>
+              <Border x:Name="SendDrop" BorderThickness="1" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" CornerRadius="6" Padding="10" Background="{DynamicResource TransparentBrush}" DragDrop.AllowDrop="True">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{v:Symbol ↑}" FontSize="18" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Classes="Icon" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Drop a file to send it" ToolTip.Tip="PRG, SID, BASIC text, ROM, BIT or HICKUP.M65" />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                      <CheckBox Content="Run" IsChecked="{Binding RunAfterLoad}" Margin="0,0,12,0" MinWidth="0" />
+                      <CheckBox Content="C64 program" IsChecked="{Binding C64Mode}" MinWidth="0" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Content="Choose…" Command="{Binding SendPrgCommand}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <Expander Header="More options" Margin="0,6,0,0" HorizontalAlignment="Stretch">
+                <StackPanel Margin="4,6,0,0">
+                  <CheckBox Content="Reset first" IsChecked="{Binding ResetFirst}" ToolTip.Tip="Untick to load into the running machine (USB/JTAG). Over Ethernet the MEGA65 always restarts." />
+                  <CheckBox Content="Load to the address in the file (,8,1)" IsChecked="{Binding UseFileLoadAddress}" Margin="0,4,0,0" ToolTip.Tip="Load where the program says, instead of at the start of BASIC (USB/JTAG). Ethernet always does this." />
+                  <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="110" />
+                      <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Video" Classes="Label" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding VideoChoices}" SelectedItem="{Binding VideoChoice}" HorizontalAlignment="Stretch" />
+                  </Grid>
+                  <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="110" />
+                      <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Mount D81" Classes="Label" />
+                    <TextBox Grid.Column="1" Text="{Binding MountD81Name, UpdateSourceTrigger=PropertyChanged}" ToolTip.Tip="Ethernet only: a .D81 in the card's root folder to mount as drive 8 with the program, e.g. GAME.D81" />
+                  </Grid>
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+          </Border>
+          <Border IsEnabled="{Binding IsConnected}" Classes="Card">
+            <StackPanel>
+              <TextBlock Text="Load and run" Classes="SectionTitle" />
+              <UniformGrid Columns="3" Margin="0,0,0,8">
+                <Button Content="SID tune" Command="{Binding SendSidCommand}" HorizontalAlignment="Stretch" Margin="0,0,4,4" ToolTip.Tip="Play a .sid file (USB/JTAG)" />
+                <Button Content="BASIC text" Command="{Binding TypeBasicCommand}" HorizontalAlignment="Stretch" Margin="2,0,2,4" ToolTip.Tip="Type a BASIC listing (.bas/.txt) into the MEGA65 (USB/JTAG)" />
+                <Button Content="ROM (temp)" Command="{Binding LoadRomCommand}" HorizontalAlignment="Stretch" Margin="4,0,0,4" ToolTip.Tip="Start with a ROM from this PC until power-off" />
+                <Button Content="Bitstream" Command="{Binding LoadBitCommand}" HorizontalAlignment="Stretch" Margin="0,0,4,0" ToolTip.Tip="Load a .bit core until power-off (USB/JTAG)" />
+                <Button Content="HICKUP" Command="{Binding LoadHickupCommand}" HorizontalAlignment="Stretch" Margin="2,0,2,0" ToolTip.Tip="Replace the hypervisor until reset (USB/JTAG)" />
+                <UniformGrid Columns="2" Margin="4,0,0,0">
+                  <Button Content="PAL" Command="{Binding SetPalCommand}" HorizontalAlignment="Stretch" Margin="0,0,2,0" />
+                  <Button Content="NTSC" Command="{Binding SetNtscCommand}" HorizontalAlignment="Stretch" Margin="2,0,0,0" />
+                </UniformGrid>
+              </UniformGrid>
+              <Grid Margin="0,4,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="70" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Flash slot" Classes="Label" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Slots}" SelectedItem="{Binding SelectedSlot}" Margin="0,0,6,0" HorizontalAlignment="Stretch" />
+                <Button Grid.Column="2" Content="Start slot" Command="{Binding BootSlotCommand}" ToolTip.Tip="Restart the FPGA from a core already in flash (nothing is written)" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <Button Content="Run hardware self-test" Command="{Binding SelfTestCommand}" Margin="0,0,6,0" ToolTip.Tip="Checks reset, BASIC typing, remote keyboard, PRG, C64/MEGA65 modes and the SD card on your MEGA65" />
+                <Button Content="Run unit tests…" Command="{Binding RunUnitTestCommand}" ToolTip.Tip="For programmers: run a test program that reports PASS/FAIL results through $D643 (m65 unit-test mode)" />
+              </StackPanel>
+              <TextBlock Text="PRG autoload" Margin="0,4,0,4" Classes="SectionTitle" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding AutoloadFolder, TargetNullValue='No folder chosen'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Classes="Muted" />
+                <Button Grid.Column="1" Content="Folder…" Command="{Binding BrowseAutoloadCommand}" Margin="6,0" />
+                <ToggleButton Grid.Column="2" Content="Watch" IsChecked="{Binding AutoloadEnabled}" ToolTip.Tip="Send each .prg to the MEGA65 as soon as it changes (for example after building it)" />
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border IsEnabled="{Binding IsConnected}" Classes="Card">
+            <StackPanel>
+              <TextBlock Text="Disk from this PC" Classes="SectionTitle" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding VirtualD81Path, TargetNullValue='No disk image chosen'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Classes="Muted" ToolTip.Tip="{Binding VirtualD81Path}" />
+                <Button Grid.Column="1" Content="D81…" Command="{Binding ChooseVirtualD81Command}" Margin="6,0" IsEnabled="{Binding IsServingDisk, Converter={StaticResource Not}}" />
+                <StackPanel Grid.Column="2" ToolTip.Tip="Use the disk image as drive 8 over the USB cable, until you press Stop">
+                  <Button Content="Serve" Command="{Binding ServeDiskCommand}" IsVisible="{Binding !IsServingDisk}" />
+                  <Button Content="Stop" Command="{Binding StopServingDiskCommand}" IsVisible="{Binding IsServingDisk}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="Drive 8 is this file now. Do not reset or switch off the MEGA65 until you press Stop." Classes="Muted" IsVisible="{Binding IsServingDisk, Converter={StaticResource BoolToVisible}}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="Card">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Text="BASIC editor" Classes="SectionTitle" />
+              <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="Open…" Command="{Binding OpenBasicCommand}" Margin="0,0,6,0" />
+                <Button Content="Save…" Command="{Binding SaveBasicCommand}" Margin="0,0,6,0" />
+                <Button Content="Type into MEGA65" Command="{Binding TypeBasicTextCommand}" IsEnabled="{Binding IsConnected}" ToolTip.Tip="Type the listing at the MEGA65's READY prompt (USB/JTAG)" />
+              </StackPanel>
+              <TextBox Text="{Binding BasicText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="False" Height="160" FontFamily="monospace" FontSize="12" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </DockPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+      <Border Grid.Column="2" Margin="0" Classes="Card">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" IsVisible="{Binding ScreenshotPath, Converter={StaticResource NullToCollapsed}}">
+            <DockPanel Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right" Content="Hide" Command="{Binding HideScreenshotCommand}" />
+              <Button DockPanel.Dock="Right" Content="Open" Command="{Binding OpenScreenshotCommand}" Margin="0,0,6,0" ToolTip.Tip="Open the PNG file" />
+              <TextBlock Text="Screenshot" Margin="0" Classes="SectionTitle" />
+            </DockPanel>
+            <Image Source="{Binding ScreenshotPath, Converter={StaticResource PathToImage}, ConverterParameter=800}" MaxHeight="300" Stretch="Uniform" HorizontalAlignment="Left" ToolTip.Tip="{Binding ScreenshotPath}" />
+          </StackPanel>
+          <DockPanel DockPanel.Dock="Top">
+            <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearOutputCommand}" />
+            <Button DockPanel.Dock="Right" Content="Save…" Command="{Binding SaveOutputCommand}" Margin="0,0,6,0" ToolTip.Tip="Save the output below to a text file" />
+            <TextBlock Text="Remote SD card · mega65_ftp" Classes="SectionTitle" />
+          </DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,8" IsEnabled="{Binding IsConnected}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox Text="{Binding SdCommand, UpdateSourceTrigger=PropertyChanged}" FontFamily="monospace" Margin="0,0,6,0" ToolTip.Tip="e.g. dir, get FILE.PRG, put FILE.PRG, mkdir NAME, rename A B, del FILE" />
+            <Button Grid.Column="1" Content="Run" Command="{Binding RunSdCommandCommand}" />
+          </Grid>
+          <Border CornerRadius="4" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Padding="6">
+            <ListBox ItemsSource="{Binding Output}" FontFamily="monospace" FontSize="12" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource LogLine}"/>
+          </Border>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

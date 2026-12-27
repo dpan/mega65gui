@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.SdSyncView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="SD Card Sync" Classes="PageTitle" />
+      <TextBlock Text="Compare any package or folder with your card. Only approved files are written; replaced files are backed up; nothing is deleted." Classes="PageSubtitle" />
+      <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+        <ItemsControl ItemsSource="{x:Static vm:PageHelp.SdSync}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+      </Expander>
+    </StackPanel>
+    <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+    <Border DockPanel.Dock="Top" Classes="Card">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="64" />
+          <ColumnDefinition />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition />
+          <RowDefinition />
+          <RowDefinition />
+        </Grid.RowDefinitions>
+        <TextBlock Text="Package" Classes="Label" />
+        <TextBox Grid.Column="1" Text="{Binding PackagePath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,6" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
+          <Button Content="Archive…" Command="{Binding BrowsePackageFileCommand}" Margin="0,0,6,0" />
+          <Button Content="Folder…" Command="{Binding BrowsePackageFolderCommand}" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Text="SD card" Classes="Label" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SdCardPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" />
+        <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+          <Button Content="Browse…" Command="{Binding BrowseSdCardCommand}" Margin="0,0,6,0" />
+          <Button Content="Eject" Command="{Binding EjectCardCommand}" ToolTip.Tip="Safely eject the SD card from this PC's card reader" />
+        </StackPanel>
+        <DockPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Content="Check fragmentation…" Command="{Binding CheckFragmentationCommand}" Margin="0,0,6,0" />
+            <Button Content="Compare" Command="{Binding CompareCommand}" Margin="0,0,6,0" />
+            <Button Content="Review and apply…" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" Classes="primary" />
+          </StackPanel>
+          <CheckBox Content="Hide unchanged" IsChecked="{Binding HideUnchanged}" VerticalAlignment="Center" />
+        </DockPanel>
+      </Grid>
+    </Border>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" Margin="2,0,0,6" FontSize="12" />
+    <ScrollViewer DockPanel.Dock="Top" MaxHeight="110" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <ItemsControl ItemsSource="{Binding Warnings}" Margin="2,0,0,6">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <TextBlock Text="{Binding}" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" FontSize="12" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Border Padding="2" Margin="0" Classes="Card">
+      <DataGrid ItemsSource="{Binding Items}" BorderThickness="0" Background="Transparent" SelectionMode="Single">
+        <DataGrid.Columns>
+          <DataGridTemplateColumn Header="Action" Width="95">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Action, Converter={StaticResource EnumLabel}}" Foreground="{Binding Action, Converter={StaticResource StatusBrush}}" FontWeight="SemiBold" />
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="File" Width="400" Binding="{Binding RelativePath}" />
+          <DataGridTextColumn Header="Package" Width="100" Binding="{Binding PackageSize, StringFormat='{}{0:N0}'}" />
+          <DataGridTextColumn Header="Card" Width="100" Binding="{Binding TargetSize, StringFormat='{}{0:N0}'}" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
+  </DockPanel>
+</UserControl>

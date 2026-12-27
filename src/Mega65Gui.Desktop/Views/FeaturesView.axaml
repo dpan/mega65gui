@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.FeaturesView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Features" Classes="PageTitle" />
+      <TextBlock Text="What MEGA65 GUI can do today, what still needs testing on a real MEGA65, and what is still to come." Classes="PageSubtitle" />
+      <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,0,8">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Margin="0,0,8,8" Padding="14,10" MinWidth="150" Classes="Card">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Glyph, Converter={StaticResource Glyph}}" FontSize="20" Margin="0,0,10,0" Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" Classes="Icon" />
+                <StackPanel>
+                  <TextBlock Text="{Binding Count}" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Title}" Classes="Muted" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Classes="Card">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                  <TextBlock Text="{Binding Glyph, Converter={StaticResource Glyph}}" FontSize="16" Margin="0,0,8,0" Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" Classes="Icon" />
+                  <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Count, StringFormat=' ({0})'}" FontSize="15" VerticalAlignment="Center" Classes="Muted" />
+                </StackPanel>
+                <TextBlock Text="{Binding Description}" Margin="24,0,0,8" Classes="Muted" />
+                <ItemsControl ItemsSource="{Binding Items}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,3" ToolTip.Tip="{Binding Mechanism, StringFormat='How: {0}'}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="24" />
+                          <ColumnDefinition />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding $parent[ItemsControl].DataContext.Glyph, Converter={StaticResource Glyph}}" FontSize="12" VerticalAlignment="Top" Margin="0,3,0,0" Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" Classes="Icon" />
+                        <StackPanel Grid.Column="1">
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Notes}" FontSize="11.5" Classes="Muted" IsVisible="{Binding Notes, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0">
+                          <Border CornerRadius="4" Padding="6,1" Margin="0,0,4,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                            <TextBlock Text="{Binding Area}" FontSize="11" />
+                          </Border>
+                          <Border CornerRadius="4" Padding="6,1" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                            <TextBlock Text="{Binding Connection}" FontSize="11" />
+                          </Border>
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.ToolsView">
+  <StackPanel>
+    <TextBlock Text="Device Tools" Classes="PageTitle" />
+    <TextBlock Text="Use tools detected on PATH, select an existing folder or install from the Filehost." Classes="PageSubtitle" />
+    <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+      <ItemsControl ItemsSource="{x:Static vm:PageHelp.Tools}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+    </Expander>
+    <Border Classes="Card">
+      <StackPanel>
+        <TextBlock Text="{Binding InstalledText}" TextWrapping="Wrap" Margin="0,0,0,10" />
+        <WrapPanel>
+          <Button Content="Install device tools (recommended)" Command="{Binding InstallDevelopmentCommand}" Margin="0,0,6,6" Classes="primary" ToolTip.Tip="The current development build. It includes etherload, which Ethernet features need." />
+          <Button Content="Install stable release" Command="{Binding InstallReleaseCommand}" Margin="0,0,6,6" ToolTip.Tip="Download the latest stable build from the Filehost." />
+          <Button Content="Use existing folder…" Command="{Binding UseFolderCommand}" Margin="0,0,6,6" />
+          <Button Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0,0,6,6" />
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Executables}" Margin="0,6,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,1">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="100" />
+                  <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Key}" FontWeight="SemiBold" FontFamily="monospace" FontSize="12" />
+                <TextBlock Grid.Column="1" Text="{Binding Value}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Classes="Muted" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+    <TextBlock Text="The MEGA65 tools are free software under the GNU GPL v3 (github.com/MEGA65/mega65-tools). MEGA65 GUI downloads the official builds and runs them as separate programs." Classes="Muted" />
+    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+  </StackPanel>
+</UserControl>

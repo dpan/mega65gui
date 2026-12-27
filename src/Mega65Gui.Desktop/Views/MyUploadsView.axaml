@@ -1,0 +1,350 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.MyUploadsView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="MEGA65 File Host Upload" Classes="PageTitle" />
+      <TextBlock Text="Your own files on the Filehost: upload a new file or a new version, edit its details, or link it to GitHub so new releases are uploaded for you." Classes="PageSubtitle" />
+      <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+        <ItemsControl ItemsSource="{x:Static vm:PageHelp.MyUploads}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+      </Expander>
+    </StackPanel>
+    <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+    <ProgressBar DockPanel.Dock="Bottom" Height="4" Maximum="100" Value="{Binding UploadPercent}" Margin="0,6,0,0" IsVisible="{Binding IsBusy, Converter={StaticResource BoolToVisible}}" />
+    <Border DockPanel.Dock="Top" Classes="Card" IsVisible="{Binding IsSignedIn, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{Binding AccountText}" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <Button Content="Sign in…" Command="{Binding SignInCommand}" Classes="primary" />
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Classes="Card" IsVisible="{Binding IsSignedIn, Converter={StaticResource BoolToVisible}}">
+      <DockPanel>
+        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+          <Button Content="Change task" Command="{Binding ChangeTaskCommand}" Margin="6,0,0,0" IsVisible="{Binding IsChoosing, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+          <Button Command="{Binding RefreshCommand}" Margin="6,0,0,0" ToolTip.Tip="Reload your files from the Filehost">
+            <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+        </WrapPanel>
+        <TextBlock Text="{Binding TaskHeading}" VerticalAlignment="Center" Margin="0" TextTrimming="CharacterEllipsis" Classes="SectionTitle" />
+      </DockPanel>
+    </Border>
+    <Grid IsEnabled="{Binding IsSignedIn}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition />
+      </Grid.ColumnDefinitions>
+      <DockPanel Width="260" Margin="0,0,10,0" IsVisible="{Binding ShowFileList, Converter={StaticResource BoolToVisible}}">
+        <TextBlock DockPanel.Dock="Top" Text="Choose the file" Classes="SectionTitle" />
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Text="Your files on the Filehost." Classes="Muted" />
+        <Border Padding="2" Margin="0" Classes="Card">
+          <ListBox ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" BorderThickness="0" Background="Transparent" DisplayMemberBinding="{Binding DisplayTitle}" />
+        </Border>
+      </DockPanel>
+      <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,8,0">
+          <StackPanel MaxWidth="760" HorizontalAlignment="Left" IsVisible="{Binding IsChoosing, Converter={StaticResource BoolToVisible}}">
+            <Border Classes="Card">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Upload a new file" Command="{Binding NewFileCommand}" MinWidth="190" VerticalAlignment="Center" Classes="primary" />
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="Upload a new file" FontWeight="SemiBold" />
+                  <TextBlock TextWrapping="Wrap" Text="Publish something that is not on the Filehost yet, such as a new core. Fill it in yourself or from a GitHub release." Classes="Muted" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="Card">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Upload a new version" Command="{Binding StartNewVersionCommand}" MinWidth="190" VerticalAlignment="Center" />
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="Upload a new version of one of your files" FontWeight="SemiBold" />
+                  <TextBlock TextWrapping="Wrap" Text="Add a newer release to a file you already published. You choose the file next." Classes="Muted" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="Card">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Edit details" Command="{Binding StartEditDetailsCommand}" MinWidth="190" VerticalAlignment="Center" />
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="Edit the details of one of your files" FontWeight="SemiBold" />
+                  <TextBlock TextWrapping="Wrap" Text="Change the title, description, platform, access and the other attributes, or its GitHub link. Nothing is uploaded." Classes="Muted" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Classes="Card">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Sync from GitHub" Command="{Binding SyncAllCommand}" MinWidth="190" VerticalAlignment="Center" />
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="Upload new GitHub releases" FontWeight="SemiBold" />
+                  <TextBlock TextWrapping="Wrap" Text="For every file linked to GitHub, uploads the newest release as a new version if it is not on the Filehost yet. You are asked first." Classes="Muted" />
+                  <CheckBox Content="Check GitHub when MEGA65 GUI starts" IsChecked="{Binding CheckAtStartup}" Margin="0,6,0,0" ToolTip.Tip="Needs a remembered password. You are still asked before anything is uploaded." />
+                  <TextBlock Text="{Binding GitHubTokenInfo}" TextWrapping="Wrap" Margin="0,6,0,0" Classes="Muted" />
+                  <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button Content="GitHub token…" Command="{Binding SetGitHubTokenCommand}" Margin="0,0,6,0" />
+                    <Button Content="Remove token" Command="{Binding RemoveGitHubTokenCommand}" IsVisible="{Binding HasGitHubToken, Converter={StaticResource BoolToVisible}}" />
+                  </StackPanel>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+          <TextBlock Margin="0,4,0,0" Text="Choose a file on the left." Classes="Muted" IsVisible="{Binding NeedsFileChoice, Converter={StaticResource BoolToVisible}}" />
+          <Border Classes="Card" IsVisible="{Binding ShowUpload, Converter={StaticResource BoolToVisible}}">
+            <StackPanel>
+              <TextBlock Text="File to upload" Classes="SectionTitle" />
+              <Grid Margin="0,4,0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition />
+                  <RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Text="GitHub" Margin="0,0,10,6" Classes="Label" />
+                <TextBox Grid.Column="1" Text="{Binding GitHubRepo, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,6" ToolTip.Tip="Optional: https://github.com/owner/repo. Fill from GitHub takes the newest release and fills in this page." />
+                <Button Grid.Column="2" Content="Fill from GitHub" Command="{Binding FillFromGitHubCommand}" Margin="0,0,0,6" />
+                <TextBlock Grid.Row="1" Text="Release file" Margin="0,0,10,6" Classes="Label" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
+                  <TextBox Text="{Binding AssetPattern, UpdateSourceTrigger=PropertyChanged}" Width="240" ToolTip.Tip="Which file of the release to upload, with * and ?, e.g. MegaST-v*.zip. Empty takes the first file the Filehost accepts." />
+                  <CheckBox Content="Include pre-releases" IsChecked="{Binding IncludePrereleases}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                  <Button Content="GitHub token…" Command="{Binding SetGitHubTokenCommand}" Margin="12,0,0,0" ToolTip.Tip="{Binding GitHubTokenInfo}" />
+                </StackPanel>
+              </Grid>
+              <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                <Button Content="Choose file…" Command="{Binding BrowseFileCommand}" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding UploadInfo}" VerticalAlignment="Center" Classes="Muted" />
+              </StackPanel>
+              <StackPanel IsVisible="{Binding IsNewFile, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Version" Margin="0,0,8,0" Classes="Label" />
+                  <TextBox Grid.Column="1" Text="{Binding VersionNumber, UpdateSourceTrigger=PropertyChanged}" ToolTip.Tip="1 to 9999.9, one decimal place" />
+                  <TextBlock Grid.Column="2" Text="Comment" Margin="14,0,8,0" Classes="Label" />
+                  <TextBox Grid.Column="3" Text="{Binding VersionComment, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" ToolTip.Tip="Optional version comment" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                  <RadioButton Content="Create new version" IsChecked="{Binding ReplaceLatest, Converter={StaticResource Not}}" Margin="0,0,16,0" GroupName="VersionMode" />
+                  <RadioButton Content="Replace latest version" IsChecked="{Binding ReplaceLatest}" GroupName="VersionMode" ToolTip.Tip="Deletes the latest uploaded version" />
+                </StackPanel>
+                <Button Content="Upload version" Command="{Binding UploadVersionCommand}" HorizontalAlignment="Left" Classes="primary" />
+              </StackPanel>
+              <Button Content="Upload new file" Command="{Binding UploadNewFileCommand}" HorizontalAlignment="Left" Classes="primary" IsVisible="{Binding IsNewFile, Converter={StaticResource BoolToVisible}}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="Card" IsVisible="{Binding ShowAttributes, Converter={StaticResource BoolToVisible}}">
+            <StackPanel>
+              <TextBlock Text="File attributes" Classes="SectionTitle" />
+              <TextBlock Text="This file is locked by the Filehost admins and is not visible in public." Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,0,0,6" IsVisible="{Binding IsLocked, Converter={StaticResource BoolToVisible}}" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Title" Margin="0,0,10,6" Classes="Label" />
+                <TextBox Grid.Column="1" Text="{Binding FileTitle, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,0,0,6" ToolTip.Tip="Display name, can differ from the file name" />
+                <TextBlock Grid.Row="1" Text="Type" Margin="0,0,10,6" Classes="Label" />
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding FileTypes}" SelectedItem="{Binding SelectedType}" Margin="0,0,0,6" DisplayMemberBinding="{Binding Label}" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="2" Text="Description" Margin="0,4,10,6" VerticalAlignment="Top" Classes="Label" />
+                <Grid Grid.Row="2" Grid.Column="1" Margin="0,0,0,6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" Padding="8,6" VerticalAlignment="Top">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                      </Grid.RowDefinitions>
+                      <TextBlock Grid.ColumnSpan="2" Text="Formatting on the website" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4" />
+                      <TextBlock Grid.Row="1" Text="You type" FontSize="11.5" Margin="0,0,10,2" Classes="Muted" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Text="Website shows" FontSize="11.5" Margin="0,0,0,2" Classes="Muted" />
+                      <TextBlock Grid.Row="2" Text="#bs#text#be#" FontFamily="monospace" FontSize="11.5" Margin="0,0,10,3" />
+                      <TextBlock Grid.Row="2" Grid.Column="1" Text="text (bold)" FontWeight="Bold" FontSize="11.5" Margin="0,0,0,3" />
+                      <TextBlock Grid.Row="3" Text="new line" FontFamily="monospace" FontSize="11.5" Margin="0,0,10,3" />
+                      <TextBlock Grid.Row="3" Grid.Column="1" Text="new line" FontSize="11.5" Margin="0,0,0,3" />
+                      <TextBlock Grid.Row="4" Text="https://…" FontFamily="monospace" FontSize="11.5" Margin="0,0,10,0" />
+                      <TextBlock Grid.Row="4" Grid.Column="1" Text="a link" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" FontSize="11.5" />
+                    </Grid>
+                  </Border>
+                  <TextBlock Grid.Row="1" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0" Text="Nothing else is formatted: Markdown such as **, # or tables shows as typed." Classes="Muted" />
+                  <TextBox Grid.Column="2" Grid.RowSpan="2" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="65000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="320" ScrollViewer.VerticalScrollBarVisibility="Auto" ToolTip.Tip="What users see. Put #bs# and #be# around bold text." />
+                </Grid>
+                <Expander Grid.Row="3" Grid.Column="1" Header="Website Preview" IsExpanded="True" Margin="0,0,0,8" ToolTip.Tip="The description as files.mega65.org will show it" HorizontalAlignment="Stretch">
+                  <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,4,0,0">
+                    <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                      <TextBlock TextWrapping="Wrap" FontSize="12.5" Inlines="{Binding Description, Converter={StaticResource Description}}" />
+                    </ScrollViewer>
+                  </Border>
+                </Expander>
+                <TextBlock Grid.Row="4" Text="Search tags" Margin="0,0,10,6" Classes="Label" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,6">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Suggest from GitHub" Command="{Binding SuggestTagsCommand}" Margin="6,0,0,0" ToolTip.Tip="Suggests tags from the GitHub repository: its topics, name, description and release notes" />
+                    <TextBox Text="{Binding SearchTags, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" ToolTip.Tip="Optional: tags of at least 3 characters, separated by commas. Title, file name, type, platform and author are already searched." />
+                  </DockPanel>
+                  <WrapPanel Margin="0,6,0,0" IsVisible="{Binding HasSuggestions, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Text="Suggested:" VerticalAlignment="Center" Margin="0,0,6,4" Classes="Muted" />
+                    <ItemsControl ItemsSource="{Binding SuggestedTags}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Command="{Binding $parent[ItemsControl].DataContext.AddTagCommand}" CommandParameter="{Binding}" Padding="8,2" Margin="0,0,4,4" FontSize="12" ToolTip.Tip="Add this tag">
+                            <TextBlock>
+                              <Run Text="+ " />
+                              <Run Text="{Binding Mode=OneWay}" /></TextBlock>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="Add all" Command="{Binding AddAllTagsCommand}" Padding="8,2" Margin="4,0,0,4" FontSize="12" />
+                  </WrapPanel>
+                </StackPanel>
+                <TextBlock Grid.Row="5" Text="Short link" Margin="0,0,10,6" Classes="Label" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding ShortLink, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" Margin="0,0,0,6" Width="220" HorizontalAlignment="Left" ToolTip.Tip="Optional: letters, digits and '-', 1 to 20 characters" />
+                <TextBlock Grid.Row="6" Text="Video mode" Margin="0,0,10,6" Classes="Label" />
+                <WrapPanel Grid.Row="6" Grid.Column="1" Margin="0,0,0,6">
+                  <CheckBox Content="PAL" IsChecked="{Binding Pal}" Margin="0,0,14,0" />
+                  <CheckBox Content="NTSC" IsChecked="{Binding Ntsc}" />
+                </WrapPanel>
+                <TextBlock Grid.Row="7" Text="Platform" Margin="0,0,10,6" Classes="Label" />
+                <WrapPanel Grid.Row="7" Grid.Column="1" Margin="0,0,0,6">
+                  <CheckBox Content="MEGA65" IsChecked="{Binding OsMega65}" Margin="0,0,14,4" />
+                  <CheckBox Content="C65" IsChecked="{Binding OsC65}" Margin="0,0,14,4" />
+                  <CheckBox Content="C64" IsChecked="{Binding OsC64}" Margin="0,0,14,4" />
+                  <CheckBox Content="Vixen" IsChecked="{Binding OsVixen}" Margin="0,0,14,4" />
+                  <CheckBox Content="Windows" IsChecked="{Binding OsWindows}" Margin="0,0,14,4" />
+                  <CheckBox Content="macOS" IsChecked="{Binding OsMac}" Margin="0,0,14,4" />
+                  <CheckBox Content="Linux" IsChecked="{Binding OsLinux}" Margin="0,0,14,4" />
+                  <CheckBox Content="Online" IsChecked="{Binding OsOnline}" Margin="0,0,14,4" />
+                </WrapPanel>
+                <TextBlock Grid.Row="8" Text="Access" Margin="0,0,10,6" Classes="Label" />
+                <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding AccessOptions}" SelectedItem="{Binding Access}" Width="220" HorizontalAlignment="Left" Margin="0,0,0,6">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Hint}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Grid.Row="9" Text="Core version" Margin="0,0,10,6" Classes="Label" />
+                <ComboBox Grid.Row="9" Grid.Column="1" ItemsSource="{Binding CoreVersions}" SelectedItem="{Binding CoreVersion}" Margin="0,0,0,6" DisplayMemberBinding="{Binding VersionText}" ToolTip.Tip="Optional: the core this file was made for or needs" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="10" Text="ROM version" Margin="0,0,10,6" Classes="Label" IsVisible="{Binding ShowRomVersion, Converter={StaticResource BoolToVisible}}" />
+                <ComboBox Grid.Row="10" Grid.Column="1" ItemsSource="{Binding RomVersions}" SelectedItem="{Binding RomVersion}" Margin="0,0,0,6" DisplayMemberBinding="{Binding Label}" IsVisible="{Binding ShowRomVersion, Converter={StaticResource BoolToVisible}}" HorizontalAlignment="Stretch" />
+                <StackPanel Grid.Row="11" Grid.ColumnSpan="2" Margin="0,4,0,0">
+                  <CheckBox Content="Permission for Intro Disk" IsChecked="{Binding IntroDisk}" Margin="0,0,0,4" ToolTip.Tip="Allow the MEGA65 team to include this file, unmodified, on community disks, which anyone may redistribute" />
+                  <CheckBox Content="Highscore submission" IsChecked="{Binding HighScore}" Margin="0,0,0,4" IsVisible="{Binding IsGame, Converter={StaticResource BoolToVisible}}" ToolTip.Tip="Shows a Top Ten list on the file page. You accept or reject scores in Messages on the website." />
+                </StackPanel>
+              </Grid>
+              <WrapPanel Margin="0,8,0,0">
+                <Button Content="Save details" Command="{Binding SaveDetailsCommand}" Margin="0,0,6,0" Classes="primary" IsVisible="{Binding IsEditDetails, Converter={StaticResource BoolToVisible}}" />
+                <Button Content="Open on website" Command="{Binding OpenOnWebsiteCommand}" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <Border Classes="Card" IsVisible="{Binding ShowFileInfo, Converter={StaticResource BoolToVisible}}">
+            <StackPanel>
+              <TextBlock Text="Previews" Classes="SectionTitle" />
+              <TextBlock Text="{Binding PreviewInfo}" TextWrapping="Wrap" Margin="0,0,0,8" Classes="Muted" />
+              <ItemsControl ItemsSource="{Binding Previews}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Margin="0,0,10,10" Width="150">
+                      <Button Command="{Binding $parent[ItemsControl].DataContext.OpenPreviewCommand}" CommandParameter="{Binding}" Padding="0" Height="100" ToolTip.Tip="Open the full preview">
+                        <Grid>
+                          <TextBlock Text="{Binding Kind}" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="Muted" />
+                          <Image Source="{Binding ThumbnailUri}" Stretch="Uniform" />
+                        </Grid></Button>
+                      <Button Content="Delete" Command="{Binding $parent[ItemsControl].DataContext.DeletePreviewCommand}" CommandParameter="{Binding}" HorizontalAlignment="Stretch" Margin="0,4,0,0" FontSize="12" Padding="4,2" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <DockPanel IsEnabled="{Binding CanAddPreview}">
+                <Button DockPanel.Dock="Left" Content="Add pictures…" Command="{Binding AddPreviewsCommand}" Margin="0,0,12,0" ToolTip.Tip="Upload screenshots, a video or audio as previews (several at once)" />
+                <Button DockPanel.Dock="Right" Content="Add link" Command="{Binding AddVideoLinkCommand}" Margin="6,0,0,0" />
+                <TextBox Text="{Binding VideoLink, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" ToolTip.Tip="Or paste a link to a video, for example on YouTube" />
+              </DockPanel>
+            </StackPanel>
+          </Border>
+          <Border Classes="Card" IsVisible="{Binding ShowFileInfo, Converter={StaticResource BoolToVisible}}">
+            <StackPanel>
+              <TextBlock Text="GitHub link" Classes="SectionTitle" />
+              <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Text="Once linked, Sync uploads each new GitHub release of this project as a new version of this file." Classes="Muted" />
+              <Grid IsVisible="{Binding IsEditDetails, Converter={StaticResource BoolToVisible}}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition />
+                  <RowDefinition />
+                  <RowDefinition />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Repository" Margin="0,0,10,6" Classes="Label" />
+                <TextBox Grid.Column="1" Text="{Binding GitHubRepo, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" ToolTip.Tip="https://github.com/owner/repo or owner/repo" />
+                <TextBlock Grid.Row="1" Text="Release file" Margin="0,0,10,6" Classes="Label" />
+                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding AssetPattern, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" Width="260" HorizontalAlignment="Left" ToolTip.Tip="Which file of the release to upload, with * and ?, e.g. MegaST-v*.zip" />
+                <CheckBox Grid.Row="2" Grid.Column="1" Content="Include pre-releases" IsChecked="{Binding IncludePrereleases}" Margin="0,0,0,6" />
+              </Grid>
+              <TextBlock Text="{Binding LinkInfo}" Margin="0,0,0,6" Classes="Muted" />
+              <WrapPanel>
+                <Button Content="Save link" Command="{Binding SaveLinkCommand}" Margin="0,0,6,6" />
+                <Button Content="Sync from GitHub" Command="{Binding SyncSelectedCommand}" Margin="0,0,6,6" Classes="primary" ToolTip.Tip="Upload the newest release as a new version, if it is not on the Filehost yet" />
+                <Button Content="Remove link" Command="{Binding RemoveLinkCommand}" Margin="0,0,6,6" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <Border Padding="2" Classes="Card" IsVisible="{Binding ShowFileInfo, Converter={StaticResource BoolToVisible}}">
+            <DataGrid ItemsSource="{Binding Versions}" BorderThickness="0" Background="Transparent" MaxHeight="260" SelectionMode="Single">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Version" Width="70" Binding="{Binding Version}" />
+                <DataGridTextColumn Header="File" Width="220" Binding="{Binding FileName}" />
+                <DataGridTextColumn Header="Size" Width="90" Binding="{Binding SizeBytes, StringFormat='{}{0:N0}'}" />
+                <DataGridTextColumn Header="Uploaded" Width="100" Binding="{Binding Uploaded}" />
+                <DataGridTextColumn Header="Active" Width="60" Binding="{Binding Active}" />
+                <DataGridTextColumn Header="Comment" Width="260" Binding="{Binding Comment}" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

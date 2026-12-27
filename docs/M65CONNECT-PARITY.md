@@ -51,7 +51,7 @@ The in-app **Features** page shows the same list from `src/Mega65Gui.Core/Featur
 | Tools | Install official mega65-tools from the Filehost | Bundles binaries | – | Implemented |
 | Connection | USB/JTAG serial connection | COM port, FTDI D2XX | `m65 -l COMx -s 2000000` (on Windows `-l` is required) | Implemented (verified on an R6) |
 | Connection | Device state readout (model, core, ROM) | Partial | Monitor `h`, `mffd3629 1`, `m20016` | Implemented (verified on an R6) |
-| Connection | Tell the MEGA65's USB/JTAG port from other COM ports | Connection Wizard (switch off and on to find the new FTDI port), List FTDI Devices | – | Hardware unverified (labels and picks by Windows device ID) |
+| Connection | Tell the MEGA65's USB/JTAG port from other serial ports | Connection Wizard (switch off and on to find the new FTDI port), List FTDI Devices | – | Hardware unverified (identifies adapters using Windows device IDs or Linux sysfs) |
 | Connection | Ethernet discovery and connection | `etherload -D` | `etherload -D`, `-i` | Hardware unverified |
 | Transfer | PRG send and run | Yes (J, E) | `m65 -F [-4] [-r] f.prg`, `etherload -i ip [-4/-5] [-r] f.prg` | Implemented (verified by the hardware self-test on an R6) |
 | Transfer | PRG send options (no reset, load address from the file, PAL/NTSC, mount a D81 over Ethernet) | `-1` (with SYS auto-detect), `-n`/`-p`; Ethernet `etherload --run` | `m65 [-F] [-1] [-p/-n]`, `etherload [--pal/--ntsc] [-m d81]` | Hardware unverified |
@@ -65,7 +65,7 @@ The in-app **Features** page shows the same list from `src/Mega65Gui.Core/Featur
 | Transfer | Drag-and-drop routing by file type | Yes (over Ethernet only PRG and ROM) | – | Hardware unverified |
 | Transfer | PRG autoload folder watch | Yes | – | Hardware unverified |
 | SD card | Local SD card synchronisation (plan, back up, apply, verify) | – | – | Implemented |
-| SD card | D81 contiguity check after copy | `mega65_ftp clusters` on card files | `mega65_ftp clusters` (remote) | Hardware unverified (Info in the SD Card Browser runs `clusters` too) |
+| SD card | Disk image fragmentation check | `mega65_ftp clusters` on card files | `mega65_ftp clusters` (remote) | SD Card Sync checks local files where supported. SD Card Browser → Info shows remote clusters. Hardware unverified. |
 | SD card | Remote SD manager (dir, get, put, del, rename, mkdir, mount) | Yes (J, E) | `mega65_ftp -c …` | Implemented (verified by the hardware self-test on an R6) |
 | SD card | Copy whole folders to and from the card inside the MEGA65 | Yes | `mega65_ftp mkdir`/`cd`/`put`/`get` | Hardware unverified (progress bar; Stop between files) |
 | SD card | Replace, skip, replace all or skip all for files already there | Yes | – | Implemented |

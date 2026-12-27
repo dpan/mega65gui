@@ -74,7 +74,7 @@ public sealed partial class UpdateViewModel : SerialPageViewModel
         SelectedModel ??= ModelChoices[0];
         RefreshPorts();
         ShowConnection();
-        // Default to the card inside the MEGA65 only when one is connected. Any COM port is not
+        // Default to the card inside the MEGA65 only when one is connected. Any serial port is not
         // enough: many PCs have Bluetooth or modem ports that are not a MEGA65.
         if (!_cardChoiceMade) { CardInDevice = IsConnected; _cardChoiceMade = false; }
         return Task.CompletedTask;
@@ -113,7 +113,7 @@ public sealed partial class UpdateViewModel : SerialPageViewModel
                      " Switch it on and plug in the USB cable" + (CardInDevice ? ", or choose \"In a PC card reader\"." : ", or choose your model.");
             return false;
         }
-        if (port is null) { Status = "Choose the MEGA65's COM port and press Connect."; return false; }
+        if (port is null) { Status = "Choose the MEGA65's serial port and press Connect."; return false; }
 
         Status = $"Connecting to the MEGA65 on {port}…";
         var state = await services.ConnectSerialAsync(port);

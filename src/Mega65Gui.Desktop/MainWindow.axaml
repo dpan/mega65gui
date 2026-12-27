@@ -1,0 +1,88 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.MainWindow" Title="MEGA65 GUI" Icon="/Assets/app.ico" Width="1120" Height="720" MinWidth="860" MinHeight="560" FontSize="13" Background="{DynamicResource AppSurface}">
+  <Panel>
+  <DockPanel x:Name="Workspace" Background="{DynamicResource AppSurface}">
+    <Border DockPanel.Dock="Left" Width="208" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="10,0">
+        <Image DockPanel.Dock="Top" Source="/Assets/logo.png" Margin="4,16,4,14" Height="62" HorizontalAlignment="Left" ToolTip.Tip="MEGA65 GUI" />
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,12" DataContext="{Binding Shell}">
+          <Button Command="{Binding OpenNewVersionCommand}" Margin="0,0,0,6" Classes="FlatRow" IsVisible="{Binding NewVersionText, Converter={StaticResource NullToCollapsed}}" ToolTip.Tip="Opens the release page, where you can download the new version.">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{v:Symbol ↓}" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource M65Orange}" Classes="Icon" />
+              <TextBlock Text="{Binding NewVersionText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="160" />
+            </StackPanel></Button>
+          <Button Command="{Binding OpenReportProblemCommand}" Margin="0,0,0,6" Classes="FlatRow" ToolTip.Tip="Collects the app's details (version, connection, serial ports) and starts a GitHub issue with them.">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{v:Symbol ☰}" FontSize="12" Margin="0,0,8,0" Classes="Icon" />
+              <TextBlock Text="Report a problem" FontSize="12" />
+            </StackPanel></Button>
+          <Border BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Margin="0,0,0,10" />
+          <Button Command="{Binding OpenDeviceCommand}" Margin="0,0,0,2" Classes="FlatRow" ToolTip.Tip="Device connection. Click to open the Device page.">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Fill="{Binding DeviceConnected, Converter={StaticResource Indicator}}" Classes="Dot"></Ellipse>
+              <TextBlock Text="{Binding DeviceText}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="160" />
+            </StackPanel></Button>
+          <Button Command="{Binding OpenToolsCommand}" Margin="0,0,0,8" Classes="FlatRow" IsVisible="{Binding ToolsInstalled, Converter={StaticResource BoolToVisible}}" ToolTip.Tip="The official MEGA65 command-line tools used by the Device page. Click to manage.">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Fill="{StaticResource M65Green}" Classes="Dot" />
+              <TextBlock Text="{Binding ToolsText}" FontSize="12" />
+            </StackPanel></Button>
+          <StackPanel Margin="0,0,0,8" IsVisible="{Binding ToolsInstalled, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding InstallToolsCommand}" IsEnabled="{Binding InstallingTools, Converter={StaticResource Not}}" ToolTip.Tip="Downloads the official MEGA65 command-line tools (m65, mega65_ftp, etherload) from the Filehost. The Device page needs them.">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{v:Symbol ↓}" FontSize="12" Margin="0,0,8,0" Foreground="{StaticResource M65Orange}" Classes="Icon" />
+                <TextBlock Text="Install device tools" FontSize="12" />
+              </StackPanel></Button>
+            <ProgressBar IsIndeterminate="True" Height="2" Margin="0,4,0,0" IsVisible="{Binding InstallingTools, Converter={StaticResource BoolToVisible}}" />
+            <TextBlock Text="{Binding InstallProgress}" FontSize="11" Margin="2,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding InstallProgress, Converter={StaticResource NullToCollapsed}}" />
+          </StackPanel>
+          <Border CornerRadius="6" Padding="8,8,4,8" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" ToolTip.Tip="{Binding AccountTooltip}">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="14" Margin="0,0,8,0" VerticalAlignment="Center" Background="{Binding IsSignedIn, Converter={StaticResource Indicator}}">
+                  <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding AccountName}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding AccountDetail}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="2" Command="{Binding SignOutCommand}" Padding="6" MinWidth="0" MinHeight="0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" IsVisible="{Binding IsSignedIn, Converter={StaticResource BoolToVisible}}" ToolTip.Tip="Sign out">
+                  <TextBlock Text="{v:Symbol ↪}" FontSize="13" Classes="Icon" /></Button>
+              </Grid>
+              <TextBlock Text="{Binding Message}" FontSize="11" TextWrapping="Wrap" Margin="0,6,4,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" IsVisible="{Binding Message, Converter={StaticResource NullToCollapsed}}" />
+              <Button Content="Sign in" Margin="0,8,4,0" HorizontalAlignment="Stretch" Command="{Binding SignInCommand}" Classes="primary" IsVisible="{Binding IsSignedIn, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent" Classes="Nav">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Glyph, Converter={StaticResource Glyph}}" Width="26" Classes="Icon" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <Grid>
+      <ContentControl Content="{Binding Selected}" VerticalContentAlignment="Stretch" Margin="22,16,22,10" HorizontalContentAlignment="Stretch" />
+      <Border Classes="Card" IsVisible="{Binding Shell.ToastVisible}" VerticalAlignment="Top" HorizontalAlignment="Center" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Margin="10">
+        <DockPanel>
+          <Button Content="×" DockPanel.Dock="Right" Command="{Binding Shell.CloseToastCommand}" />
+          <StackPanel Margin="0,0,16,0">
+            <TextBlock Text="{Binding Shell.ToastText}" FontWeight="Bold" />
+            <TextBlock Text="{Binding Shell.ToastDetail}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+  <Border x:Name="PromptLayer" IsVisible="False" Background="#66000000" Padding="16"/>
+  </Panel>
+</Window>

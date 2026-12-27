@@ -81,7 +81,7 @@ public sealed class AppServices
         Runner = new ProcessRunner();
         Tools = new ToolManager(Paths, Runner);
         Tools.Load();
-        Contiguity = OperatingSystem.IsWindows() ? new WindowsContiguityChecker() : new UnknownContiguity();
+        Contiguity = new ContiguityChecker();
         CoreLibrary = new CoreLibrary(Paths.CoreLibrary, Paths.Extracted);
         CoreLibrary.Load();
     }
@@ -351,9 +351,4 @@ public sealed class AppServices
         }
         NewReleaseChanged?.Invoke();
     }
-}
-
-internal sealed class UnknownContiguity : IContiguityChecker
-{
-    public int? CountFragments(string path) => null;
 }

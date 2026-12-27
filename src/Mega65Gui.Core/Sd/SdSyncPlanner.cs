@@ -69,7 +69,7 @@ public sealed class SdSyncPlanner
         }
 
         if (plan.Changes.Any(c => c.RequiresContiguity))
-            warnings.Add("Disk images (.d81) must be stored contiguously on the card. They are checked after copying where Windows allows it.");
+            warnings.Add("Disk images (.d64, .d65, .d81) should be contiguous. After copying, the app checks their layout where supported.");
 
         return plan;
     }

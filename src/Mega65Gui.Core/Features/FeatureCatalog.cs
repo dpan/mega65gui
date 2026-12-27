@@ -36,13 +36,13 @@ public static class FeatureCatalog
         new("Update", "Update the SD card inside the MEGA65 (USB/JTAG or Ethernet)", FeatureStatus.Implemented, "USB/JTAG, Ethernet", "mega65_ftp dir/get/put", "Verified in-app over USB/JTAG on an R6 2026-10-16; Ethernet still to confirm"),
         new("Update", "Core flashing from the PC", FeatureStatus.NotOffered, "-", "MEGAFLASH on device (guided)", "Official tools refuse R4-R6; R2/R3 need Vivado"),
         new("App", "Check for a new MEGA65 GUI version", FeatureStatus.Implemented, "Internet", "GitHub releases API (cached, conditional requests)", "At start-up, unless turned off on the About page; shows a link in the sidebar and never downloads by itself"),
-        new("App", "Report a problem with the app's details", FeatureStatus.Implemented, "Internet (browser)", "GitHub new-issue link with the details filled in", "Version, page, connection, COM ports, tools; no passwords, tokens or account names. Nothing is sent until you post it"),
+        new("App", "Report a problem with the app's details", FeatureStatus.Implemented, "Internet (browser)", "GitHub new-issue link with the details filled in", "Version, page, connection, serial ports, tools; no passwords, tokens or account names. Nothing is sent until you post it"),
         new("Tools", "Install official mega65-tools from the Filehost", FeatureStatus.Implemented, "Internet", "Filehost release/dev packages", "GPL-3.0 tools run as separate processes"),
 
         // Connectivity
         new("Connection", "USB/JTAG serial connection", FeatureStatus.Implemented, "USB/JTAG", "m65 -l COMx -s 2000000", "Verified on an R6 (TE0790 adapter, COM3) 2026-10-16. The MEGA65 must be running its core, not the ROM selection screen"),
         new("Connection", "Device state readout (model, core, ROM)", FeatureStatus.Implemented, "USB/JTAG", "Serial monitor: h, mffd3629, m20016", "Verified on an R6 running core 0.96 2026-10-16; real responses kept as a test"),
-        new("Connection", "Tell the MEGA65's USB/JTAG port from other COM ports", FeatureStatus.HardwareUnverified, "USB/JTAG", "Windows device IDs (WMI Win32_PnPEntity): FTDI FT2232H 0403:6010", "Port lists show e.g. \"COM5 – MEGA65 USB/JTAG\" and \"COM3 – Bluetooth (not a MEGA65)\" and only pick a port that could be the MEGA65. Not yet seen with a MEGA65 attached"),
+        new("Connection", "Tell the MEGA65's USB/JTAG port from other serial ports", FeatureStatus.HardwareUnverified, "USB/JTAG", "FTDI FT2232H 0403:6010 on Windows and Linux", "The app uses device information where available. If the adapter is unidentified, select its serial port manually."),
         new("Connection", "Ethernet discovery and connection", FeatureStatus.HardwareUnverified, "Ethernet", "etherload -D", "Core 0.96+; SHIFT+£ on the MEGA65"),
 
         // Transfers
@@ -60,7 +60,7 @@ public static class FeatureCatalog
 
         // SD card
         new("SD card", "Local SD card synchronisation (plan, back up, apply, verify)", FeatureStatus.Implemented, "Card reader", "SdSyncPlanner/Executor", "Never deletes; case-insensitive FAT32 matching"),
-        new("SD card", "D81 contiguity check after copy", FeatureStatus.HardwareUnverified, "Card reader", "FSCTL_GET_RETRIEVAL_POINTERS", "Windows only"),
+        new("SD card", "Disk image fragmentation check", FeatureStatus.HardwareUnverified, "Card reader", "Native file layout queries on Windows, Linux and macOS", "SD Card Sync checks on demand and after copying D64, D65 and D81 images. Availability depends on the filesystem and permissions."),
         new("SD card", "Remote SD manager (dir, get, put, del, rename, mkdir, mount)", FeatureStatus.Implemented, "USB/JTAG, Ethernet", "Interactive mega65_ftp session", "SD Card Browser. Browse, upload, download and delete verified on an R6; deleting folders needs the development tools build"),
         new("SD card", "Copy whole folders to and from the card inside the MEGA65", FeatureStatus.HardwareUnverified, "USB/JTAG, Ethernet", "CardTransfer over mega65_ftp mkdir/cd/put/get", "SD Card Browser and drag-and-drop. Lists the whole job first for a progress bar; Stop finishes the current file. Hidden and system files stay on the PC"),
         new("SD card", "Replace, skip, replace all or skip all for files already there", FeatureStatus.Implemented, "USB/JTAG, Ethernet", "CardTransfer", "Asked per file in both directions; Cancel stops the copy"),

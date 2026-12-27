@@ -1,0 +1,516 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.CoreManagerView">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Core Manager" Classes="PageTitle" />
+      <TextBlock Text="Keep a library of FPGA cores, find more on the Filehost, run one now over USB/JTAG, start a flash slot, or stage a core for MEGAFLASH." Classes="PageSubtitle" />
+      <Expander Header="How to use this page" Classes="PageHelp" HorizontalAlignment="Stretch">
+        <ItemsControl ItemsSource="{x:Static vm:PageHelp.CoreManager}" ItemTemplate="{StaticResource HelpLineTemplate}" Margin="24,6,0,0" MaxWidth="900" HorizontalAlignment="Left"/>
+      </Expander>
+    </StackPanel>
+    <Border DockPanel.Dock="Top" Padding="12,8" Classes="Card">
+      <StackPanel>
+        <DockPanel>
+          <Ellipse VerticalAlignment="Top" Margin="0,5,10,0" Fill="{Binding IsUsbJtag, Converter={StaticResource Indicator}}" Width="8" Height="8"></Ellipse>
+          <StackPanel>
+            <WrapPanel>
+              <TextBlock Text="{Binding ConnectionText}" FontWeight="SemiBold" Margin="0,0,10,0" />
+              <Border Background="{StaticResource M65Orange}" Classes="Badge" IsVisible="{Binding DeviceBusy, Converter={StaticResource NullToCollapsed}}">
+                <TextBlock Text="{Binding DeviceBusy}" Foreground="White" FontSize="11" />
+              </Border>
+            </WrapPanel>
+            <TextBlock Text="{Binding HardwareHint}" Margin="0,2,0,0" Classes="Muted" />
+            <TextBlock Text="{Binding CompareAgainstText}" FontSize="11" Classes="Muted" />
+          </StackPanel>
+        </DockPanel>
+        <WrapPanel Margin="18,8,0,0">
+          <StackPanel Orientation="Horizontal" Margin="0,0,16,4" IsVisible="{Binding IsUsbJtag, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+            <ComboBox ItemsSource="{Binding Ports}" SelectedValue="{Binding SelectedPort}" MinWidth="90" MaxWidth="260" Margin="0,0,6,0" SelectedValueBinding="{Binding Name}" DisplayMemberBinding="{Binding Label}" ToolTip.Tip="The MEGA65's USB/JTAG port" HorizontalAlignment="Stretch" />
+            <Button Command="{Binding RefreshPortsCommand}" Margin="0,0,6,0" ToolTip.Tip="Refresh ports">
+              <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+            <Button Content="Connect" Command="{Binding ConnectCommand}" Classes="primary" ToolTip.Tip="Connect over USB/JTAG and read the model, core and ROM" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+            <TextBlock Text="Check against" Classes="Label" />
+            <ComboBox ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareAgainst}" MinWidth="170" ToolTip.Tip="The MEGA65 compatibility is checked against. Choosing a model is only for planning: it is never treated as confirmed." HorizontalAlignment="Stretch" />
+          </StackPanel>
+          <Button Command="{Binding InstallToolsCommand}" Margin="0,0,6,4" Classes="primary" IsVisible="{Binding ToolsInstalled, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{v:Symbol ↓}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+              <TextBlock Text="Install device tools" />
+            </StackPanel></Button>
+          <Button Content="Device page" Command="{Binding OpenDeviceCommand}" Margin="0,0,0,4" ToolTip.Tip="All device controls and Ethernet" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+    <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+      <Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelCommand}" VerticalAlignment="Top" Margin="8,4,0,0" IsVisible="{Binding Operation, Converter={StaticResource NullToCollapsed}}" />
+      <StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StatusFooter}" HorizontalContentAlignment="Stretch" />
+        <Expander Header="Operation log" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+          <ListBox x:Name="LogList" ItemsSource="{Binding Log}" Height="120" FontFamily="monospace" FontSize="11" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource LogLine}"/>
+        </Expander>
+      </StackPanel>
+    </DockPanel>
+    <TabControl SelectedIndex="{Binding SelectedTab}" Padding="0,8,0,0" Background="Transparent" BorderThickness="0">
+      <TabItem Header="Library">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="11*" MinWidth="300" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="9*" MinWidth="300" />
+          </Grid.ColumnDefinitions>
+          <GridSplitter Grid.Column="1" Width="10" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid Margin="0,0,6,0">
+                <TextBox Text="{Binding LibrarySearch, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="28,4,8,4" ToolTip.Tip="Search names, versions, tags, notes and boards" />
+                <TextBlock Text="{v:Symbol ⌕}" FontSize="12" Margin="10,0,0,0" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Classes="Icon" />
+              </Grid>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding LibraryCategories}" SelectedItem="{Binding LibraryCategory}" Margin="0,0,6,0" ToolTip.Tip="Category" HorizontalAlignment="Stretch" />
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,6,0">
+                <ToggleButton IsChecked="{Binding CardView, Converter={StaticResource Not}}" Padding="8,5" Margin="0,0,2,0" ToolTip.Tip="List">
+                  <TextBlock Text="{v:Symbol ↑}" FontSize="12" Classes="Icon" />
+                </ToggleButton>
+                <ToggleButton IsChecked="{Binding CardView}" Padding="8,5" ToolTip.Tip="Cards">
+                  <TextBlock Text="{v:Symbol ↔}" FontSize="12" Classes="Icon" />
+                </ToggleButton>
+              </StackPanel>
+              <Button Grid.Column="3" Command="{Binding ImportFilesCommand}" Classes="primary" ToolTip.Tip="Add .cor or .bit files, or a .zip/.7z package that contains them">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{v:Symbol +}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+                  <TextBlock Text="Add cores" />
+                </StackPanel></Button>
+            </Grid>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+              <CheckBox Content="Favourites" IsChecked="{Binding FavoritesOnly}" Margin="0,0,12,0" MinWidth="0" />
+              <CheckBox Content="Compatible only" IsChecked="{Binding CompatibleOnly}" Margin="0,0,12,0" MinWidth="0" ToolTip.Tip="Only cores whose header confirms they are for this MEGA65" />
+              <TextBlock Text="{Binding LibraryInfo}" VerticalAlignment="Center" Classes="Muted" />
+            </WrapPanel>
+            <Border x:Name="LibraryDrop" Padding="2" Margin="0" Classes="Card" DragDrop.AllowDrop="True">
+              <Grid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380" Margin="16" IsVisible="{Binding LibraryEmpty, Converter={StaticResource BoolToVisible}}">
+                  <TextBlock Text="▦" Classes="EmptyIcon" />
+                  <TextBlock Text="Your core library is empty" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,4" />
+                  <TextBlock TextAlignment="Center" Text="Drop .cor or .bit files (or a .zip/.7z with cores) here, press Add cores, or download one from the Filehost tab." Classes="Muted" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding LibraryRows}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent" IsVisible="{Binding !CardView}" SelectionMode="Single">
+                  <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="" Width="28">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{v:Symbol ★}" FontSize="11" Foreground="{StaticResource M65Yellow}" Classes="Icon" IsVisible="{Binding Favorite, Converter={StaticResource BoolToVisible}}" ToolTip.Tip="Favourite" />
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Name" Width="170">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Entry.FileName}" />
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Type" Width="52" Binding="{Binding KindLabel}" />
+                    <DataGridTemplateColumn Header="Built for" Width="120">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding TargetLabel}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TargetLabel}" />
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="This MEGA65" Width="128">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding Verdict.Summary}">
+                            <Ellipse Fill="{Binding Compatibility, Converter={StaticResource StatusBrush}}" Margin="0,0,6,0" Classes="Dot" />
+                            <TextBlock Text="{Binding CompatibilityLabel}" FontSize="12" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="" Width="60">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="Update" FontSize="11" Foreground="{StaticResource M65Blue}" IsVisible="{Binding HasUpdate, Converter={StaticResource BoolToVisible}}" ToolTip.Tip="A newer version of this core is on the Filehost" />
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                  </DataGrid.Columns>
+                </DataGrid>
+                <ListBox ItemsSource="{Binding LibraryRows}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding CardView}">
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel />
+                    </ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                  <ListBox.ItemTemplate>
+                    <DataTemplate DataType="vm:LibraryRow">
+                      <StackPanel>
+                        <Grid Height="92">
+                          <Border CornerRadius="5,5,0,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                            <TextBlock Text="{Binding Initials}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                          </Border>
+                          <Image Source="{Binding ArtworkPath, Converter={StaticResource PathToImage}, ConverterParameter=330}" Stretch="UniformToFill" IsVisible="{Binding HasArtwork, Converter={StaticResource BoolToVisible}}" />
+                          <TextBlock Text="{v:Symbol ★}" FontSize="13" Foreground="{StaticResource M65Yellow}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0" Classes="Icon" IsVisible="{Binding Favorite, Converter={StaticResource BoolToVisible}}" />
+                        </Grid>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="8,6,8,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                        <TextBlock Margin="8,1,8,4" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Classes="Muted">
+                          <Run Text="{Binding KindLabel, Mode=OneWay}" /> · <Run Text="{Binding TargetLabel, Mode=OneWay}" /></TextBlock>
+                        <StackPanel Orientation="Horizontal" Margin="8,0" ToolTip.Tip="{Binding Verdict.Summary}">
+                          <Ellipse Fill="{Binding Compatibility, Converter={StaticResource StatusBrush}}" Margin="0,0,6,0" Classes="Dot" />
+                          <TextBlock Text="{Binding CompatibilityLabel}" FontSize="11.5" />
+                          <TextBlock Text=" · Update" FontSize="11.5" Foreground="{StaticResource M65Blue}" IsVisible="{Binding HasUpdate, Converter={StaticResource BoolToVisible}}" />
+                        </StackPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Grid>
+            </Border>
+          </DockPanel>
+          <Border Grid.Column="2" Margin="0" Classes="Card">
+            <Grid>
+              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding Selected, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}">
+                <TextBlock Text="◈" Classes="EmptyIcon" />
+                <TextBlock Text="Select a core to see its details and what you can do with it" Margin="0,8,0,0" Classes="Muted" />
+              </StackPanel>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding Selected, Converter={StaticResource NullToCollapsed}}">
+                <StackPanel Margin="0,0,14,0">
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="64" Height="64" CornerRadius="6" Margin="0,0,10,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}" ClipToBounds="True">
+                      <Grid>
+                        <TextBlock Text="{Binding Selected.Initials}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <Image Source="{Binding Selected.ArtworkPath, Converter={StaticResource PathToImage}, ConverterParameter=128}" Stretch="UniformToFill" />
+                      </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Selected.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Selected.Version}" Classes="Muted" />
+                      <Border Margin="0,4,0,0" Background="{Binding Selected.Compatibility, Converter={StaticResource StatusBrush}}" Classes="Badge">
+                        <TextBlock Text="{Binding Selected.CompatibilityLabel}" Foreground="White" FontSize="11" />
+                      </Border>
+                    </StackPanel>
+                    <Button Grid.Column="2" Command="{Binding ToggleFavoriteCommand}" VerticalAlignment="Top" Padding="8,5" ToolTip.Tip="Favourite">
+                      <TextBlock FontSize="13" Text="{Binding Selected.Favorite, Converter={StaticResource FavoriteGlyph}}"></TextBlock>
+                    </Button>
+                  </Grid>
+                  <TextBlock Text="{Binding Selected.Verdict.Summary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                  <Border Classes="ActionCard">
+                    <StackPanel>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Command="{Binding RunCoreCommand}" IsEnabled="{Binding CanRun}" Classes="primary">
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{v:Symbol ▶}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+                            <TextBlock Text="Run now" />
+                          </StackPanel></Button>
+                        <StackPanel>
+                          <TextBlock Text="Run now · temporary" Margin="0" Classes="SectionTitle" />
+                          <TextBlock Text="Loads the core into the FPGA over USB/JTAG (a .cor through the .bit inside it). Lost at power-off; flash is not touched." Classes="Muted" />
+                        </StackPanel>
+                      </DockPanel>
+                      <TextBlock Text="{Binding RunBlocker}" Margin="0,6,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" Classes="Muted" IsVisible="{Binding RunBlocker, Converter={StaticResource NullToCollapsed}}" />
+                    </StackPanel>
+                  </Border>
+                  <Border Classes="ActionCard">
+                    <StackPanel>
+                      <TextBlock Text="Install to a flash slot · with MEGAFLASH" Margin="0" Classes="SectionTitle" />
+                      <TextBlock Text="Copies the .cor to the SD card for MEGAFLASH; you install it on the MEGA65. This app never writes flash." Classes="Muted" />
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <RadioButton Content="Card in the MEGA65" IsChecked="{Binding CardInDevice}" Margin="0,0,12,0" MinWidth="0" />
+                        <RadioButton Content="Card in a PC reader" IsChecked="{Binding CardInDevice, Converter={StaticResource Not}}" MinWidth="0" />
+                      </StackPanel>
+                      <Grid Margin="0,6,0,0" IsVisible="{Binding CardInDevice, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding SdCardPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" ToolTip.Tip="The drive or mount point of the SD card" />
+                        <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseSdCardCommand}" />
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Copy to SD card" Command="{Binding StageCommand}" IsEnabled="{Binding CanStage}" Margin="0,0,6,0" />
+                        <Button Content="MEGAFLASH steps" Command="{Binding ShowFlashStepsCommand}" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding StageBlocker}" Margin="0,6,0,0" Classes="Muted" IsVisible="{Binding StageBlocker, Converter={StaticResource NullToCollapsed}}" />
+                      <Border CornerRadius="4" Padding="8" Margin="0,8,0,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}" IsVisible="{Binding FlashSteps, Converter={StaticResource NullToCollapsed}}">
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Command="{Binding HideFlashStepsCommand}" VerticalAlignment="Top" Padding="6" MinWidth="0" MinHeight="0" Background="Transparent" BorderThickness="0" ToolTip.Tip="Hide">
+                            <TextBlock Text="{v:Symbol ×}" FontSize="10" Classes="Icon" /></Button>
+                          <TextBlock Text="{Binding FlashSteps}" TextWrapping="Wrap" FontSize="12" />
+                        </DockPanel>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                  <Border Classes="ActionCard">
+                    <StackPanel>
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Copy SD-card files" Command="{Binding CopySdFilesCommand}" VerticalAlignment="Top" ToolTip.Tip="Uses the card chosen above (in the MEGA65 or in a PC reader). You approve the file list first." />
+                        <StackPanel Margin="0,0,8,0">
+                          <TextBlock Text="The core's SD-card files" Margin="0" Classes="SectionTitle" />
+                          <TextBlock Text="{Binding SdFilesInfo}" Classes="Muted" />
+                        </StackPanel>
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                  <Expander Header="Details" IsExpanded="True" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+                    <TextBlock Text="{Binding Facts}" Margin="0,6,0,0" Classes="Muted" />
+                  </Expander>
+                  <Expander Header="Your notes, tags and artwork" Margin="0,4,0,0" HorizontalAlignment="Stretch">
+                    <Grid Margin="0,8,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                      </Grid.RowDefinitions>
+                      <TextBlock Text="Name" Classes="Label" />
+                      <TextBox Grid.Column="1" Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+                      <TextBlock Grid.Row="1" Text="Category" Classes="Label" />
+                      <AutoCompleteBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding KnownCategories}" Text="{Binding EditCategory, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+                      <TextBlock Grid.Row="2" Text="Tags" Classes="Label" />
+                      <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding EditTags, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" ToolTip.Tip="Separate tags with commas" />
+                      <TextBlock Grid.Row="3" Text="Notes" VerticalAlignment="Top" Margin="0,6,8,0" Classes="Label" />
+                      <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding EditNotes, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" Margin="0,0,0,6" />
+                      <TextBlock Grid.Row="4" Text="Board" Classes="Label" IsVisible="{Binding IsBitstream, Converter={StaticResource BoolToVisible}}" />
+                      <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,6" IsVisible="{Binding IsBitstream, Converter={StaticResource BoolToVisible}}">
+                        <ComboBox ItemsSource="{Binding DeclaredChoices}" SelectedItem="{Binding EditDeclaredModel}" HorizontalAlignment="Stretch" />
+                        <TextBlock FontSize="11" Margin="0,2,0,0" Text="Your own label for this .bit. It is shown as yours and never counts as confirmed." Classes="Muted" />
+                      </StackPanel>
+                      <TextBlock Grid.Row="5" Text="Artwork" Classes="Label" />
+                      <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Choose image…" Command="{Binding ChooseArtworkCommand}" Margin="0,0,6,0" />
+                        <Button Content="Remove" Command="{Binding ClearArtworkCommand}" IsVisible="{Binding Selected.HasArtwork, Converter={StaticResource BoolToVisible}}" />
+                      </StackPanel>
+                      <Button Grid.Row="6" Grid.Column="1" Content="Save details" Command="{Binding SaveDetailsCommand}" HorizontalAlignment="Left" />
+                    </Grid>
+                  </Expander>
+                  <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="Export…" Command="{Binding ExportCommand}" Margin="0,0,6,0" ToolTip.Tip="Save a copy of the core file (checked after copying)" />
+                    <Button Content="Show in folder" Command="{Binding ShowInFolderCommand}" Margin="0,0,6,0" />
+                    <Button Content="Remove from library" Command="{Binding RemoveCommand}" />
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+      <TabItem Header="Filehost">
+        <DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition />
+              <ColumnDefinition Width="140" />
+              <ColumnDefinition Width="110" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid Margin="0,0,6,0">
+              <TextBox Text="{Binding FilehostSearch, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="28,4,8,4" ToolTip.Tip="Search titles, authors, file names and versions" />
+              <TextBlock Text="{v:Symbol ⌕}" FontSize="12" Margin="10,0,0,0" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Classes="Icon" />
+            </Grid>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding FilehostKinds}" SelectedItem="{Binding FilehostKind}" Margin="0,0,6,0" ToolTip.Tip="Kind of core" HorizontalAlignment="Stretch" />
+            <ComboBox Grid.Column="2" ItemsSource="{Binding ModelFilters}" SelectedItem="{Binding FilehostModel}" Margin="0,0,6,0" ToolTip.Tip="Boards named in the title or file name. Only a hint: the board is confirmed from the core's header after download." HorizontalAlignment="Stretch" />
+            <CheckBox Grid.Column="3" Content="Official" IsChecked="{Binding FilehostOfficialOnly}" Margin="0,0,6,0" MinWidth="0" VerticalAlignment="Center" />
+            <Button Grid.Column="4" Command="{Binding RefreshFilehostCommand}" CommandParameter="{x:Static vm:Flags.True}" ToolTip.Tip="Refresh from the Filehost">
+              <TextBlock Text="{v:Symbol ↻}" FontSize="12" Classes="Icon" /></Button>
+          </Grid>
+          <TextBlock DockPanel.Dock="Top" Text="{Binding FilehostInfo}" Margin="0,0,0,6" Classes="Muted" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="11*" MinWidth="300" />
+              <ColumnDefinition Width="10" />
+              <ColumnDefinition Width="9*" MinWidth="280" />
+            </Grid.ColumnDefinitions>
+            <GridSplitter Grid.Column="1" Width="10" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+            <Border Padding="2" Margin="0" Classes="Card">
+              <DataGrid ItemsSource="{Binding FilehostRows}" SelectedItem="{Binding SelectedFilehost}" BorderThickness="0" Background="Transparent" SelectionMode="Single">
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="Title" Width="190">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTextColumn Header="Kind" Width="96" Binding="{Binding Kind}" />
+                  <DataGridTextColumn Header="Named boards" Width="96" Binding="{Binding NamedModels}" />
+                  <DataGridTemplateColumn Header="Author" Width="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Author}" TextTrimming="CharacterEllipsis" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <DataGridTemplateColumn Header="" Width="72">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding StateLabel}" FontSize="11" Foreground="{Binding State, Converter={StaticResource StatusBrush}}" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                </DataGrid.Columns>
+              </DataGrid>
+            </Border>
+            <Border Grid.Column="2" Margin="0" Classes="Card">
+              <Grid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding SelectedFilehost, Converter={StaticResource NullToCollapsed}, ConverterParameter=invert}">
+                  <TextBlock Text="▧" Classes="EmptyIcon" />
+                  <TextBlock Text="Select a core to see its versions" Margin="0,8,0,0" Classes="Muted" />
+                </StackPanel>
+                <DockPanel IsVisible="{Binding SelectedFilehost, Converter={StaticResource NullToCollapsed}}">
+                  <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <ProgressBar Value="{Binding DownloadPercent}" Height="2" Maximum="100" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal">
+                      <Button Command="{Binding DownloadCommand}" Margin="0,0,6,0" Classes="primary" ToolTip.Tip="Download the selected version, check it and add its cores to the library">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{v:Symbol ↓}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+                          <TextBlock Text="Download to library" />
+                        </StackPanel></Button>
+                      <Button Content="Open on website" Command="{Binding OpenOnWebsiteCommand}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,14,0">
+                      <TextBlock Text="{Binding SelectedFilehost.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Margin="0,2,0,6" Classes="Muted">
+                        <Run Text="{Binding SelectedFilehost.Kind, Mode=OneWay}" /> · <Run Text="{Binding SelectedFilehost.Author, Mode=OneWay}" /></TextBlock>
+                      <TextBlock Margin="0,0,0,8" Foreground="{DynamicResource SystemFillColorCautionBrush}" Classes="Muted" IsVisible="{Binding SelectedFilehost.NamedModels, Converter={StaticResource NullToCollapsed}}">
+                        <Run Text="Named boards:" />
+                        <Run Text="{Binding SelectedFilehost.NamedModels, Mode=OneWay}" />
+                        <Run Text=" (from the title or file name; checked from the core header after download)" /></TextBlock>
+                      <TextBlock TextWrapping="Wrap" FontSize="12.5" MaxHeight="200" Inlines="{Binding FilehostDetail.Description, Converter={StaticResource Description}}" />
+                      <StackPanel Margin="0,10,0,0" IsVisible="{Binding Versions.Count, Converter={StaticResource NullToCollapsed}}">
+                        <TextBlock Text="Versions" Classes="SectionTitle" />
+                        <DataGrid ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}" MaxHeight="180" SelectionMode="Single">
+                          <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="File" Width="200" CellTemplate="{StaticResource VersionFileName}"/>
+                            <DataGridTextColumn Header="Published" Width="88" Binding="{Binding Row.Published}" />
+                            <DataGridTemplateColumn Header="" Width="28" CellTemplate="{StaticResource CurrentVersionMark}"/>
+                          </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding SelectedVersion.Row.Comment}" Margin="0,6,0,0" Classes="Muted" />
+                      </StackPanel>
+                    </StackPanel>
+                  </ScrollViewer>
+                </DockPanel>
+              </Grid>
+            </Border>
+          </Grid>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Flash slots">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="Card">
+            <StackPanel>
+              <TextBlock Text="Start a core already in flash" Classes="SectionTitle" />
+              <TextBlock Text="{Binding SlotInfo}" Classes="Muted" />
+              <TextBlock Margin="0,4,0,0" Text="Starting a slot restarts the FPGA from that slot over USB/JTAG (m65 -Z). Nothing is written to flash. Anything unsaved on the MEGA65 is lost." Classes="Muted" />
+            </StackPanel>
+          </Border>
+          <Border Padding="6" Margin="0" Classes="Card">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding SlotRows}" Margin="0,0,14,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:SlotRow">
+                    <Grid Margin="6,4">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                        <TextBlock Text="Not on this board" FontSize="11" Classes="Muted" IsVisible="{Binding Exists, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}" />
+                      </StackPanel>
+                      <TextBox Grid.Column="1" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip.Tip="Your own note about what you installed in this slot. It is not read from the flash." />
+                      <Button Grid.Column="2" Content="Save note" Margin="0,0,6,0" VerticalAlignment="Center" Command="{Binding $parent[ItemsControl].DataContext.SaveSlotNoteCommand}" CommandParameter="{Binding}" />
+                      <Button Grid.Column="3" Content="Start slot" VerticalAlignment="Center" IsEnabled="{Binding Exists}" Command="{Binding $parent[ItemsControl].DataContext.BootSlotCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Border>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="SD card">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="Card">
+            <StackPanel>
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Command="{Binding RefreshCardCommand}" VerticalAlignment="Center" Classes="primary">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{v:Symbol ↻}" FontSize="12" Margin="0,0,6,0" Classes="Icon" />
+                    <TextBlock Text="List cores on card" />
+                  </StackPanel></Button>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <RadioButton Content="Card in the MEGA65" IsChecked="{Binding CardInDevice}" Margin="0,0,16,0" MinWidth="0" />
+                  <RadioButton Content="Card in a PC reader" IsChecked="{Binding CardInDevice, Converter={StaticResource Not}}" MinWidth="0" />
+                </StackPanel>
+              </DockPanel>
+              <Grid Margin="0,8,0,0" IsVisible="{Binding CardInDevice, Converter={StaticResource BoolToVisible}, ConverterParameter=invert}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition />
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Text="{Binding SdCardPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" ToolTip.Tip="The drive or mount point of the SD card" />
+                <Button Grid.Column="1" Content="Browse…" Command="{Binding BrowseSdCardCommand}" Margin="0,0,6,0" />
+                <Button Grid.Column="2" Content="Eject" Command="{Binding EjectCardCommand}" ToolTip.Tip="Safely eject the SD card from this PC's card reader" />
+              </Grid>
+              <TextBlock Text="{Binding CardInfo}" Margin="0,8,0,0" Classes="Muted" />
+            </StackPanel>
+          </Border>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Content="Add selected to library" Command="{Binding ImportFromCardCommand}" Margin="0,0,6,0" ToolTip.Tip="Copy a core from a card in a PC reader into the library" />
+            <TextBlock VerticalAlignment="Center" Text="To put a library core on the card, select it in the Library and use Copy to SD card." Classes="Muted" />
+          </StackPanel>
+          <Border Padding="2" Margin="0" Classes="Card">
+            <DataGrid ItemsSource="{Binding CardRows}" SelectedItem="{Binding SelectedCardCore}" BorderThickness="0" Background="Transparent" SelectionMode="Single">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Card path" Width="230" Binding="{Binding Name}" />
+                <DataGridTextColumn Header="Size" Width="90" Binding="{Binding Size, StringFormat='{}{0:N0}'}" />
+                <DataGridTemplateColumn Header="Header" Width="290">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Library" Width="190">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse Margin="0,0,6,0" Fill="{Binding Compatibility, Converter={StaticResource StatusBrush}}" Classes="Dot" IsVisible="{Binding Compatibility, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{Binding LibraryState}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+          </Border>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

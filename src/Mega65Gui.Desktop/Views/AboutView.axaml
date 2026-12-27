@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Mega65Gui.App.ViewModels" xmlns:v="using:Mega65Gui.App.Views" x:Class="Mega65Gui.App.Views.AboutView">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+      <Image Source="/Assets/logo.png" Height="110" HorizontalAlignment="Left" Margin="0,0,0,12" />
+      <TextBlock Text="About" Classes="PageTitle" />
+      <TextBlock Classes="PageSubtitle">
+        <Run Text="Version" />
+        <Run Text="{Binding Version, Mode=OneWay}" /></TextBlock>
+      <Border Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Created by Chris Freeman" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+          <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" Text="A desktop app for maintaining, updating and using a MEGA65: Filehost downloads, guided updates, SD card management and device control." />
+          <TextBlock Text="Support and issues" Classes="SectionTitle" />
+          <Button Content="Report a problem…" Command="{Binding OpenReportProblemCommand}" HorizontalAlignment="Left" Margin="0,0,0,6" ToolTip.Tip="Collects the app's details (version, connection, serial ports) and starts a GitHub issue with them" />
+          <Button Command="{Binding OpenCommand}" CommandParameter="https://github.com/freemchr/mega65gui/issues" HorizontalAlignment="Left" Padding="0" Classes="FlatRow">
+            <TextBlock Text="Request a feature or see known problems (GitHub Issues)" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+          <Button Command="{Binding OpenCommand}" CommandParameter="https://github.com/freemchr/mega65gui" HorizontalAlignment="Left" Padding="0" Classes="FlatRow">
+            <TextBlock Text="Source code and documentation: github.com/freemchr/mega65gui" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+          <TextBlock Text="New versions" Margin="0,12,0,4" Classes="SectionTitle" />
+          <CheckBox Content="Check for a new version when the app starts" IsChecked="{Binding CheckForNewVersions}" ToolTip.Tip="Asks GitHub for the newest MEGA65 GUI release. Nothing is downloaded or installed automatically." />
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <Button Content="Check now" Command="{Binding CheckNowCommand}" Margin="0,0,10,0" />
+            <TextBlock Text="{Binding NewVersionText}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
+          </StackPanel>
+          <Button Command="{Binding OpenCommand}" CommandParameter="{Binding NewVersionUrl}" HorizontalAlignment="Left" Padding="0" Margin="0,4,0,0" Classes="FlatRow" IsVisible="{Binding NewVersionUrl, Converter={StaticResource NullToCollapsed}}">
+            <TextBlock Text="Download the new version" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+          <TextBlock Text="{Binding Status}" Margin="0,4,0,0" TextWrapping="Wrap" Classes="Muted" IsVisible="{Binding Status, Converter={StaticResource NullToCollapsed}}" />
+          <TextBlock Text="Support the project" Margin="0,12,0,4" Classes="SectionTitle" />
+          <TextBlock TextWrapping="Wrap" Margin="0,0,0,4" Text="MEGA65 GUI is free. If it helps you, you can buy me a coffee." />
+          <Button Command="{Binding OpenCommand}" CommandParameter="https://buymeacoffee.com/cjf077" HorizontalAlignment="Left" Padding="0" Classes="FlatRow">
+            <TextBlock Text="☕ Buy me a coffee: buymeacoffee.com/cjf077" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+        </StackPanel>
+      </Border>
+      <Border Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Built with" Classes="SectionTitle" />
+          <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Text="The official MEGA65 tools (m65, mega65_ftp, etherload, romdiff) by the MEGA65 project, free software under the GNU GPL v3. MEGA65 GUI downloads them from the Filehost and runs them as separate programs." />
+          <Button Command="{Binding OpenCommand}" CommandParameter="https://github.com/MEGA65/mega65-tools" HorizontalAlignment="Left" Padding="0" Classes="FlatRow">
+            <TextBlock Text="MEGA65 tools on GitHub" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+          <TextBlock TextWrapping="Wrap" Margin="0,8,0,8" Text="Releases, ROMs and software come from the MEGA65 Filehost. M65Connect's documentation was used as a reference for features; no M65Connect code is included." />
+          <Button Command="{Binding OpenCommand}" CommandParameter="https://files.mega65.org" HorizontalAlignment="Left" Padding="0" Classes="FlatRow">
+            <TextBlock Text="MEGA65 Filehost" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+          <Button Command="{Binding OpenCommand}" CommandParameter="https://mega65.org" HorizontalAlignment="Left" Padding="0" Classes="FlatRow">
+            <TextBlock Text="MEGA65 project" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextDecorations="Underline" /></Button>
+          <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="Also uses SharpCompress, CommunityToolkit.Mvvm and .NET (MIT licence). MEGA65 GUI is free software under the GNU GPL v3, an independent project and not an official MEGA65 product." Classes="Muted" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

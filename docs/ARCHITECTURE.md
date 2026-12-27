@@ -5,7 +5,7 @@ Mega65Gui.slnx
 ├─ src/Mega65Gui.Core      net10.0 class library: all logic, no UI, unit tested
 │   ├─ Filehost/            FilehostClient, CatalogueService (cache), DownloadManager, ReleaseInfo
 │   ├─ Packages/            PackageExtractor (7z/zip, zip-slip safe), ReleasePackage (layout)
-│   ├─ Sd/                  SdSyncPlanner, SdSyncExecutor, WindowsContiguityChecker
+│   ├─ Sd/                  SdSyncPlanner, SdSyncExecutor, ContiguityChecker
 │   ├─ Tools/               ToolManager (installs official mega65-tools from the Filehost)
 │   ├─ Device/              Mega65Commands (m65/mega65_ftp/etherload args), SerialMonitorProbe
 │   ├─ Update/              UpdateEngine ("Update My MEGA65"), report model
@@ -44,7 +44,7 @@ Everything is stored under `%LOCALAPPDATA%\Mega65Gui\`:
 | 5 | Download and validate | Resume, size check, SHA-256 manifest, extraction, package layout check |
 | 6 | Compare with the card | Card in a PC reader: size + SHA-256 per file, case-insensitive (FAT32). Card in the MEGA65: the card's copies are downloaded with `mega65_ftp` (this is also the backup) and compared by SHA-256 |
 | 7 | Back up | Every file to be replaced is copied first |
-| 8 | Apply | **Approval gate** with per-file checkboxes. Each file is written to a temp file, hash-verified, then moved into place. Never deletes. D81 contiguity is checked |
+| 8 | Apply | **Approval gate** with per-file checkboxes. Each file is written to a temp file, hash-verified, then moved into place. Never deletes. Local D64, D65 and D81 layout checks report unavailable mappings separately from content verification |
 | 9 | Stage core | `.cor` for the exact model copied to the card root. **Approval gate** |
 | 10 | Install core | Guided MEGAFLASH steps: official tools cannot flash R4–R6, and R2/R3 need Vivado |
 | 11 | Verify | The card is re-compared and every written file must match. Card in the MEGA65: every uploaded file is downloaded again and compared |

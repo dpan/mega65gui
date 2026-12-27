@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Mega65Gui.Core.Device;
 
-/// <summary>What a COM port is, as far as Windows says.</summary>
+/// <summary>How the platform identifies a serial port.</summary>
 public enum PortKind
 {
     /// <summary>An FTDI FT2232H (USB 0403:6010), the chip on the MEGA65's TE0790 USB/JTAG adapter.</summary>
@@ -39,7 +39,7 @@ public sealed record SerialPortInfo(string Name, string? Description, PortKind K
 }
 
 /// <summary>
-/// Lists COM ports with what Windows knows about them, so the MEGA65's USB/JTAG adapter can be
+/// Lists serial ports with available device information, so the MEGA65's USB/JTAG adapter can be
 /// told apart from Bluetooth and modem ports, which many PCs have.
 /// </summary>
 public static partial class SerialPorts
@@ -47,10 +47,16 @@ public static partial class SerialPorts
     [GeneratedRegex(@"\((COM\d+)\)", RegexOptions.IgnoreCase)]
     private static partial Regex ComInName();
 
-    /// <summary>Every COM port, ordered by name. Without device details (not Windows, or WMI failed) all are Unknown.</summary>
+    /// <summary>Lists serial ports in name order using the device information available on each platform.</summary>
     public static IReadOnlyList<SerialPortInfo> List()
     {
         var names = SerialPort.GetPortNames().Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        if (OperatingSystem.IsLinux())
+            return names.Select(n => LinuxPort(n, "/sys/class/tty")).ToList();
+        if (OperatingSystem.IsMacOS())
+            return names.Where(n => !n.StartsWith("/dev/tty.") || !names.Contains(n.Replace("/dev/tty.", "/dev/cu.")))
+                .Select(n => new SerialPortInfo(n, Path.GetFileName(n),
+                    n.Contains("Bluetooth", StringComparison.OrdinalIgnoreCase) ? PortKind.NotMega65 : PortKind.Unknown)).ToList();
         var devices = ReadDevices();
         return names.Select(n => devices.TryGetValue(n, out var d) ? Classify(n, d.Id, d.Name) : new SerialPortInfo(n, null, PortKind.Unknown)).ToList();
     }
@@ -95,6 +101,43 @@ public static partial class SerialPorts
         return unknown.Count == 1 ? unknown[0].Name : null;
     }
 
+    // Identify both channels by USB descriptors. ttyUSB numbers can change on reconnect.
+    internal static SerialPortInfo LinuxPort(string port, string ttyRoot)
+    {
+        var name = Path.GetFileName(port);
+        if (name.StartsWith("ttyS", StringComparison.Ordinal))
+            return new(port, "Onboard serial", PortKind.NotMega65);
+        try
+        {
+            // The device link is relative to the real tty directory, itself a sysfs link.
+            var tty = new DirectoryInfo(Path.Combine(ttyRoot, name));
+            if (tty.LinkTarget != null) tty = (DirectoryInfo)tty.ResolveLinkTarget(true)!;
+            var node = new DirectoryInfo(Path.Combine(tty.FullName, "device"));
+            if (node.LinkTarget != null) node = (DirectoryInfo)node.ResolveLinkTarget(true)!;
+            string? channel = null;
+            while (node is not null)
+            {
+                string? Read(string key)
+                {
+                    var path = Path.Combine(node.FullName, key);
+                    return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+                }
+                channel ??= Read("bInterfaceNumber");
+                if (Read("idVendor") is { } vendor)
+                {
+                    var product = Read("product");
+                    if (vendor != "0403") return new(port, product ?? name, PortKind.Unknown);
+                    return Read("idProduct") == "6010"
+                        ? new(port, product, PortKind.Mega65Adapter, channel == "01")
+                        : new(port, product, PortKind.Ftdi);
+                }
+                node = node.Parent;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return new(port, name, PortKind.Unknown);
+    }
+
     private sealed record PnpDevice(string? Id, string? Name);
 
     /// <summary>COM port → its Plug and Play device, from WMI's Win32_PnPEntity.</summary>
@@ -116,7 +159,7 @@ public static partial class SerialPorts
                 }
             }
         }
-        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException or TypeInitializationException)
+        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException or TypeInitializationException or PlatformNotSupportedException)
         {
             // No details: the ports are listed as Unknown, as before.
         }

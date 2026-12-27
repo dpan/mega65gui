@@ -126,7 +126,7 @@ public sealed class CoreStaging(CoreLibrary library, IApprovalGate gate, AppPath
             var result = await new SdSyncExecutor(contiguity).ApplyAsync(plan, approved, paths.Backups, log, ct);
             var check = await new SdSyncPlanner().PlanAsync(root, cardRoot, null, ct);
             var wrong = check.Changes.Count(c => approved.Contains(c.RelativePath));
-            return new(result.AllSucceeded && wrong == 0, Summary(result, names, wrong), result, names);
+            return new(result.AllSucceeded && wrong == 0, Summary(result, names, wrong) + string.Concat(result.LayoutWarnings.Select(w => $"\n{w}")), result, names);
         }
         finally { Directory.Delete(stage, recursive: true); }
     }

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Gui.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Mega65Gui.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mega65Gui.Core/Mega65Gui.Core.csproj" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <Compile Include="../Mega65Gui.App/ViewModels/*.cs" Link="ViewModels/%(Filename).cs" />
+    <Compile Include="../Mega65Gui.App/Services/*.cs" Link="Services/%(Filename).cs" />
+    <Compile Include="../Mega65Gui.App/Views/*.Shared.cs" Link="Views/%(Filename).cs" />
+    <AvaloniaResource Include="../Mega65Gui.App/Assets/*" Link="Assets/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
