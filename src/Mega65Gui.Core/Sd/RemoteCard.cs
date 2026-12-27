@@ -37,6 +37,19 @@ public sealed partial class Mega65FtpCard(Mega65Commands commands, ConnectionTar
         return entries;
     }
 
+    internal static async Task<IReadOnlyList<RemoteEntry>> ReadDirectoryAsync(FtpSession session, CancellationToken ct)
+    {
+        var listing = await session.ExecuteAsync("dir", TimeSpan.FromMinutes(1), ct);
+        if (listing.Failed || !listing.Output.Contains("File(s)", StringComparison.Ordinal))
+            throw new IOException("Incomplete SD card listing. " + string.Join(" ", listing.Errors));
+        var entries = ParseDir(listing.Output);
+        var count = FileCount().Match(listing.Output.TrimEnd());
+        if (!count.Success || !int.TryParse(count.Groups[1].Value, out var expected) ||
+            entries.Count(e => !e.IsDirectory) != expected)
+            throw new IOException("Incomplete SD card listing. File count does not match.");
+        return entries;
+    }
+
     public async Task DownloadAsync(IReadOnlyList<string> names, string localDir, IProgress<string>? log, CancellationToken ct)
     {
         if (names.Count == 0) return;
@@ -53,6 +66,9 @@ public sealed partial class Mega65FtpCard(Mega65Commands commands, ConnectionTar
         var r = await commands.FtpAsync(target, localDir, log, ct, names.Select(n => $"put {n}").ToArray());
         if (!r.Succeeded) throw new IOException($"Uploading to the MEGA65's SD card failed (exit code {r.ExitCode}).");
     }
+
+    [GeneratedRegex(@"(\d+)\s+File\(s\)$")]
+    private static partial Regex FileCount();
 
     // "     25333 | 2024-06-30 17:55:16  | AUDIOMIX.M65 | " or "<DIR> | … | CPC4ME~1 | cpc4mega65"
     // Horizontal whitespace only: an empty long-name column must not swallow the next line.
