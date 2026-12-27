@@ -1,115 +1,96 @@
 #!/usr/bin/env bash
-# Builds a MEGA65 GUI release the same way every time.
-#
-#   scripts/release.sh 1.2             build, test and package; commit the version change
-#   scripts/release.sh 1.2 --publish   then push main and create the GitHub release (latest)
-#
-# Versions go up by minor steps: 1.2, 1.3, 1.4 … Run from WSL or Git Bash on Windows with the
-# .NET SDK installed (dotnet.exe from WSL, dotnet elsewhere). The release notes are written to
-# publish/release-notes-<version>.md: edit them before publishing (see docs/RELEASING.md).
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-VERSION="${1:-}"
-PUBLISH="${2:-}"
-if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+$ ]]; then
-  echo "Usage: scripts/release.sh <major.minor> [--publish]   e.g. scripts/release.sh 1.2" >&2
-  exit 1
+runtimes=({linux,win,osx}-{x64,arm64})
+usage() {
+  echo "Usage: scripts/release.sh [runtime ...] | <major.minor> [--publish]"
+  echo "Default: test and build all Avalonia targets (${runtimes[*]})."
+  echo "A version prepares ZIPs and commits the version. Only --publish pushes and releases."
+}
+fail() { echo "$*" >&2; exit 2; }
+
+version=
+publish=false
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+  usage
+  exit 0
+elif [[ ${1:-} =~ ^[0-9]+\.[0-9]+$ ]]; then
+  version=$1
+  shift
+  if [[ ${1:-} == --publish ]]; then publish=true; shift; fi
+  (( $# == 0 )) || fail "Versioned releases always build all targets."
+  notes="publish/release-notes-$version.md"
+  [[ $(git branch --show-current) == main && -z $(git status --porcelain) ]] || fail "Release from a clean main branch."
+  if git rev-parse --verify --quiet "refs/tags/v$version" >/dev/null; then fail "v$version already exists."; fi
+  if $publish; then
+    [[ -s $notes ]] && ! grep -q '<describe changes>' "$notes" || fail "Prepare $notes before publishing."
+  fi
+elif (( $# )); then
+  for rid in "$@"; do
+    [[ $rid != *" "* && " ${runtimes[*]} " == *" $rid "* ]] || fail "Unsupported runtime '$rid'. See --help."
+  done
+  runtimes=("$@")
 fi
-if [[ -n "$PUBLISH" && "$PUBLISH" != "--publish" ]]; then
-  echo "Unknown option: $PUBLISH" >&2
-  exit 1
-fi
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT"
-DOTNET="$(command -v dotnet.exe || command -v dotnet)"
-CSPROJ=src/Mega65Gui.App/Mega65Gui.App.csproj
-NAME="Mega65Gui-$VERSION-win-x64"
-OUT="publish/$NAME"
-ZIP="publish/$NAME.zip"
-NOTES="publish/release-notes-$VERSION.md"
+dotnet=$(command -v dotnet || command -v dotnet.exe)
+"$dotnet" test tests/Mega65Gui.Core.Tests -c Release -v q
+archives=()
+binaries=()
+for rid in "${runtimes[@]}"; do
+  suffix=
+  if [[ $rid == win-* ]]; then suffix=.exe; fi
+  stage="obj/desktop/$rid"
+  target="publish/$rid/Mega65Gui$suffix"
+  "$dotnet" publish src/Mega65Gui.Desktop -c Release -r "$rid" --self-contained true \
+    -o "$stage" -v q ${version:+-p:Version=$version} -p:PublishSingleFile=true \
+    -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+  mkdir -p "publish/$rid"
+  mv -f "$stage/Mega65Gui.Desktop$suffix" "$target"
+  echo "Built $target"
+  if [[ -n $version ]]; then
+    archives+=("publish/Mega65Gui-$version-$rid.zip")
+    binaries+=("$target")
+  fi
+done
 
-[[ "$(git branch --show-current)" == main ]] || { echo "Release from main." >&2; exit 1; }
-[[ -z "$(git status --porcelain)" ]] || { echo "Commit or stash your changes first." >&2; exit 1; }
-if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then echo "v$VERSION is already tagged." >&2; exit 1; fi
-if [[ "$PUBLISH" == "--publish" ]] && { [[ ! -f "$NOTES" ]] || grep -q '<one line on what is new>' "$NOTES"; }; then
-  echo "Run scripts/release.sh $VERSION first, then write the release notes: $NOTES" >&2
-  exit 1
-fi
+if command -v sha256sum >/dev/null; then hash=(sha256sum); else hash=(shasum -a 256); fi
+(
+  cd publish
+  shopt -s nullglob
+  "${hash[@]}" {linux,osx}-*/Mega65Gui win-*/Mega65Gui.exe > SHA256SUMS
+)
+[[ -n $version ]] || exit 0
 
-echo "== Version $VERSION"
-sed -i -E "s#<Version>[^<]+</Version>#<Version>$VERSION</Version>#" "$CSPROJ"
+python3 -I - "$version" "${archives[@]}" "${binaries[@]}" <<'PY'
+from pathlib import Path
+import re, sys, zipfile
 
-echo "== Build and test"
-"$DOTNET" build Mega65Gui.slnx -c Release -v q
-"$DOTNET" test Mega65Gui.slnx -c Release --no-build -v q
+version = sys.argv[1]
+readme = Path("packaging/README.txt").read_text(encoding="utf-8").replace("{VERSION}", version)
+paths = list(map(Path, sys.argv[2:]))
+n = len(paths) // 2
+for archive, binary in zip(paths[:n], paths[n:]):
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(binary, binary.name)
+        z.write("LICENSE", "LICENSE.txt")
+        z.writestr("README.txt", readme)
 
-echo "== Publish (single self-contained, compressed exe)"
-rm -rf "$OUT" "$ZIP"
-"$DOTNET" publish "$CSPROJ" -c Release -r win-x64 --self-contained true \
-  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
-  -o "$OUT" -v q
-rm -f "$OUT"/*.pdb
-cp LICENSE "$OUT/LICENSE.txt"
-sed "s/{VERSION}/$VERSION/" packaging/README.txt > "$OUT/README.txt"
-
-echo "== Zip"
-# The three files at the top level of the zip, as in every release so far.
-python3 -I - "$OUT" "$ZIP" <<'PY'
-import sys, zipfile, os
-src, dst = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for f in ["Mega65Gui.exe", "README.txt", "LICENSE.txt"]:
-        z.write(os.path.join(src, f), f)
+props = Path("src/Gui.props")
+props.write_text(re.sub(r"<Version>[^<]+</Version>", f"<Version>{version}</Version>", props.read_text()))
 PY
-SHA="$(sha256sum "$ZIP" | cut -d' ' -f1)"
-
-if command -v powershell.exe >/dev/null; then
-  EXE_VERSION="$(powershell.exe -NoProfile -Command "(Get-Item '$(wslpath -w "$OUT/Mega65Gui.exe")').VersionInfo.ProductVersion" | tr -d '\r')"
-  [[ "$EXE_VERSION" == "$VERSION"* ]] || { echo "The exe says version $EXE_VERSION, expected $VERSION." >&2; exit 1; }
-  echo "Exe version: $EXE_VERSION"
+(cd publish && "${hash[@]}" "${archives[@]#publish/}" > "SHA256SUMS-$version")
+git diff --quiet -- src/Gui.props || git commit -q -m "Version $version" -- src/Gui.props
+if ! $publish; then
+  [[ -f $notes ]] || printf 'MEGA65 GUI %s\n\n<describe changes>\n' "$version" > "$notes"
+  echo "Review $notes and the packages before running scripts/release.sh $version --publish"
+  exit 0
 fi
 
-if [[ ! -f "$NOTES" ]]; then
-  cat > "$NOTES" <<EOF
-MEGA65 GUI $VERSION: <one line on what is new>
-
-## Download
-**$NAME.zip**: unzip and run \`Mega65Gui.exe\`. Nothing to install; needs Windows 10/11 64-bit.
-Windows SmartScreen may warn about an unknown publisher because the app is not code-signed yet: choose **More info → Run anyway**.
-
-SHA-256: \`$SHA\`
-
-## New
-
-## Fixed
-
-Please report problems and ideas with **Report a problem** in the app, or in [Issues](https://github.com/freemchr/mega65gui/issues). If it helps you, you can [buy me a coffee](https://buymeacoffee.com/cjf077).
-
-Free software under the GNU GPL v3. Not an official MEGA65 product.
-EOF
-else
-  # Notes written earlier: keep them, but put this build's checksum in.
-  sed -i -E "s#^SHA-256: \`[0-9a-f]*\`#SHA-256: \`$SHA\`#" "$NOTES"
-fi
-
-git add "$CSPROJ"
-git diff --cached --quiet || git commit -q -m "Version $VERSION"
-
-echo
-echo "Package:  $ZIP"
-echo "SHA-256:  $SHA"
-echo "Notes:    $NOTES"
-
-if [[ "$PUBLISH" == "--publish" ]]; then
-  if grep -q '<one line on what is new>' "$NOTES"; then echo "Write the release notes first: $NOTES" >&2; exit 1; fi
-  git push -q origin main
-  gh release create "v$VERSION" "$ZIP" --target main --title "MEGA65 GUI $VERSION" --notes-file "$NOTES" --latest
-  DIGEST="$(gh api "repos/freemchr/mega65gui/releases/tags/v$VERSION" --jq '.assets[0].digest')"
-  [[ "$DIGEST" == "sha256:$SHA" ]] || { echo "GitHub has a different file: $DIGEST" >&2; exit 1; }
-  echo "Published: https://github.com/freemchr/mega65gui/releases/tag/v$VERSION"
-else
-  echo
-  echo "Next: run the checks in docs/RELEASING.md on Windows, edit the notes, then:"
-  echo "  scripts/release.sh $VERSION --publish"
-fi
+git push origin main
+gh release create "v$version" "${archives[@]}" "publish/SHA256SUMS-$version" \
+  --target main --title "MEGA65 GUI $version" --notes-file "$notes" --latest
+digests=$(gh api "repos/{owner}/{repo}/releases/tags/v$version" --jq '.assets[] | "\(.digest)  \(.name)"')
+while read -r sum name; do
+  grep -Fxq "sha256:$sum  $name" <<< "$digests" || fail "Checksum mismatch for $name"
+done < "publish/SHA256SUMS-$version"

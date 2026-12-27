@@ -1,40 +1,36 @@
-# Releasing
+# Releasing MEGA65 GUI
 
-Versions go up by minor steps: 1.2, 1.3, 1.4 … even for a small fix. The tag is `v1.2` and the zip `Mega65Gui-1.2-win-x64.zip`.
+## Local builds
 
-## 1. Build the package
+Use Bash and the .NET 10 SDK. Run `./scripts/release.sh` to run the core tests and build Avalonia for Linux, Windows and macOS on x64 and ARM64. The legacy WPF app and its Windows-only tests are outside the release workflow.
 
+```bash
+./scripts/release.sh
+./scripts/release.sh linux-x64 osx-arm64
+./scripts/release.sh --help
 ```
-scripts/release.sh 1.2
-```
 
-This sets the version, builds, runs the tests, publishes one self-contained compressed `Mega65Gui.exe`, zips it with `README.txt` (from `packaging/README.txt`) and `LICENSE.txt`, checks the exe's version, writes the checksum and commits "Version 1.2". Nothing leaves the PC.
+Local builds leave Git and the version alone. Executables go in `publish/<runtime>/` and `publish/SHA256SUMS` covers the binaries present there.
 
-## 2. Check it on Windows
+## Prepare a version
 
-Run `publish\Mega65Gui-1.2-win-x64\Mega65Gui.exe`. Most users start with **no MEGA65 connected**, so check that first:
+From a clean `main` branch, run `./scripts/release.sh 1.4` with the intended major.minor version. This also requires Python 3. It builds all six targets, packages each executable with the licence and README, writes ZIP checksums, and commits the version change in `src/Gui.props`. The ZIPs and draft release notes stay in `publish/`.
 
-- [ ] **No MEGA65, card in a PC card reader.** Update My MEGA65 opens on "In a PC card reader". With Model on Auto, Run says to choose the model and never asks for a COM port. With a model chosen, the update starts.
-- [ ] **A COM port that is not a MEGA65** (Bluetooth, or a USB serial adapter). The port lists label it, e.g. "COM3 – Bluetooth (not a MEGA65)", and do not pick it by themselves.
+## Check each platform
+
+Start with the MEGA65 disconnected. Run `Mega65Gui.exe` on Windows or `Mega65Gui` on Linux and macOS.
+
+- [ ] **No MEGA65, card in a PC card reader.** Update My MEGA65 opens on "In a PC card reader". With Model on Auto, Run says to choose the model and never asks for a serial port. With a model chosen, the update starts.
+- [ ] **A serial port that is not a MEGA65** (Bluetooth, or a USB serial adapter). The port lists label it, e.g. "COM3 – Bluetooth (not a MEGA65)", and do not pick it by themselves.
 - [ ] **SD Card Browser with nothing connected** shows "No MEGA65 connected" with Device page and SD Card Sync buttons.
 - [ ] **Report a problem** (sidebar) shows the details and opens a filled-in GitHub issue. Close it without posting.
 - [ ] **About → Check now** reports the newest version, or that this one is the newest.
 
 Then with the MEGA65 on and its USB cable in:
 
-- [ ] The port lists show "COMx – MEGA65 USB/JTAG" and pick it. Connect reads the model, core and ROM.
+- [ ] The port lists select the MEGA65 USB/JTAG serial interface. Connect reads the model, core and ROM.
 - [ ] Whatever the release changed, tried on the hardware.
 
-## 3. Write the notes and publish
+## Publish
 
-Edit `publish/release-notes-1.2.md` (what is new, what is fixed, anything not yet verified on hardware), then:
-
-```
-scripts/release.sh 1.2 --publish
-```
-
-This rebuilds, pushes `main`, creates the GitHub release as the latest with the zip, and checks that GitHub's copy has the same SHA-256. The README's download link always points at the latest release, and the app's start-up check tells users about it.
-
-## 4. Tell people
-
-The start-up check only exists from 1.3 on (there was no 1.2). Anyone on 1.1.1 or older never hears about a new version from the app, so announce each release yourself: reply to whoever reported the problem it fixes, update the Filehost page, and post on the forums. The 1.3 notes say that later versions will announce themselves.
+Edit `publish/release-notes-1.4.md` and replace the placeholder with the changes and any hardware testing limitations. With the GitHub CLI authenticated, run `./scripts/release.sh 1.4 --publish` to rebuild, push main and create the latest GitHub release with the six ZIPs and their checksums. The app checks GitHub for newer release tags.

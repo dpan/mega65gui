@@ -5,6 +5,62 @@ Created by **Chris Freeman**.
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/cjf077)
 [![Get release alerts in Discord](https://img.shields.io/badge/Discord-Get_release_alerts-5865F2?logo=discord&logoColor=white)](https://sourceping.app/github/freemchr/mega65gui)
 
+## Fork notes
+
+### What changed in this fork
+
+- **Native desktop app for Linux, macOS and Windows.** This fork ports MEGA65 GUI from WPF to Avalonia. It runs without Wine and builds as a standalone executable for x64 and ARM64 on each platform.
+- **Filehost** saves manual downloads to your system Downloads folder and asks before replacing files. Automatic update packages stay in the app cache.
+- **SD Card Browser** opens Downloads and shows folders and MEGA65 files. Choose **Show all files** to include archives and other formats.
+- **SD Card Sync** can check disk images for fragmentation without writing to the card.
+- **Core Manager** lists cores from both the card root and `/CORE`.
+- **Update My MEGA65** shows transfer progress and an activity log, uses one FTP session for SD card comparison and closes running steps on cancellation or failure.
+
+On Linux and macOS, passwords and GitHub tokens stay in memory only.
+
+### Run or build this fork
+
+From the repository root with the .NET 10 SDK installed, run the desktop project.
+
+```sh
+dotnet run --project src/Mega65Gui.Desktop
+```
+
+For UI review, append `-- --render-pages <directory>` to the `dotnet run` command to save screenshots of all twelve pages and exit.
+
+To run the core tests and build standalone executables, use `./scripts/release.sh` in Bash. It builds all three platforms for x64 and ARM64 by default. You can also select specific targets, for example `./scripts/release.sh linux-x64 osx-arm64`.
+
+Each `publish/<runtime>/` folder contains `Mega65Gui` or `Mega65Gui.exe`. The binaries include .NET and require the usual desktop libraries for the target OS. Local builds are unsigned and lack macOS notarization. See [Releasing](docs/RELEASING.md) for packaging.
+
+### Connect a MEGA65
+
+Open **Device Tools** to see which [MEGA65 tools](https://github.com/MEGA65/mega65-tools) the app found. If none are available, the app still opens. Choose **Use existing folder** to point to a local copy or **Install device tools** to download them from the Filehost. The app never installs tools automatically.
+
+- The app remembers tools you select or install in `tools/installed.json` under its app data folder. It uses those paths while all recorded files exist.
+- Otherwise, it searches the app’s `PATH` at startup for each tool independently. Automatic detection requires both `m65` and `mega65_ftp`. Ethernet also needs `etherload`.
+
+For USB/JTAG, close other programs using the adapter. On Linux, select the second FT2232H interface on the **Device** page if necessary.
+
+### Check a disk image for fragmentation
+
+With the card in a computer’s reader, open **SD Card Sync → Check fragmentation…** and select the image **on the card**. No package or sync is needed. The check is read-only. It counts separate runs of data on the volume. A fragmented image may fail to mount on the MEGA65. The app does not defragment it.
+
+| Platform | Card reader setup |
+| --- | --- |
+| Windows | Choose the drive letter assigned to the SD card in the file picker. |
+| macOS | Wait for the card to appear in Finder. Allow removable volume access if prompted, then select the image. |
+| Linux | Mount the card in your file manager, then browse to its mount point in the app. Standard FAT32 mounts often block layout queries. If the check is unavailable, use the MEGA65 method below. |
+
+Run the app as your usual user. No extra utilities are required. **Could not verify** means the app could not read a complete layout. The file may still be contiguous.
+
+For a card inside the MEGA65, connect the device, select one file on the remote side of **SD Card Browser** and click **Info** to see its cluster layout. If moving the card from a reader, eject it safely first.
+
+Local sync also checks newly copied or replaced `.d64`, `.d65` and `.d81` files after verifying their contents. **Compare** alone does not check fragmentation.
+
+The download link and Windows build instructions below the divider apply to [Chris Freeman’s upstream WPF app](https://github.com/freemchr/mega65gui).
+
+---
+
 **[Download the latest release](https://github.com/freemchr/mega65gui/releases/latest)**: unzip and run `Mega65Gui.exe` (Windows 10/11, 64-bit, nothing to install).
 
 A Windows application for maintaining, updating and using a [MEGA65](https://mega65.org).
