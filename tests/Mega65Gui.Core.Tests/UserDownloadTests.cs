@@ -6,6 +6,18 @@ namespace Mega65Gui.Core.Tests;
 
 public sealed class UserDownloadTests
 {
+    [Theory]
+    [InlineData("xmas2026.d81", true)]
+    [InlineData("DEMO.PRG", true)]
+    [InlineData("music.SiD", true)]
+    [InlineData("disk.d64", true)]
+    [InlineData("core.cor", true)]
+    [InlineData("file.zip", false)]
+    [InlineData("game.d81.part", false)]
+    [InlineData("notes.pdf", false)]
+    public void FilterUsesFinalExtension(string name, bool expected) =>
+        Assert.Equal(expected, UserDownloads.IsRelated(name));
+
     [Fact]
     public void RespectsRelocatedXdgFolder()
     {

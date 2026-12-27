@@ -45,7 +45,15 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     public ObservableCollection<RemoteEntry> RemoteItems { get; } = [];
     public ObservableCollection<string> Output { get; } = [];
 
-    [ObservableProperty] private string _localPath;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsDownloadsFolder))]
+    private string _localPath;
+    [ObservableProperty] private bool _showAllFiles;
+    public bool IsDownloadsFolder => string.Equals(Path.TrimEndingDirectorySeparator(LocalPath),
+        Path.TrimEndingDirectorySeparator(services.DownloadsFolder),
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    partial void OnShowAllFilesChanged(bool value) => LoadLocal();
+
     [ObservableProperty] private string _remotePath = "";
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private bool _isConnected;
@@ -92,7 +100,10 @@ public sealed partial class CardBrowserViewModel : PageViewModel
             var dir = new DirectoryInfo(LocalPath);
             foreach (var d in dir.EnumerateDirectories().Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden)).OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
                 LocalItems.Add(new LocalItem(d.Name, d.FullName, true, null, d.LastWriteTime));
-            foreach (var f in dir.EnumerateFiles().Where(f => !f.Attributes.HasFlag(FileAttributes.Hidden)).OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+            var filter = IsDownloadsFolder && !ShowAllFiles;
+            foreach (var f in dir.EnumerateFiles()
+                .Where(f => !f.Attributes.HasFlag(FileAttributes.Hidden) && (!filter || UserDownloads.IsRelated(f.Name)))
+                .OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
                 LocalItems.Add(new LocalItem(f.Name, f.FullName, false, f.Length, f.LastWriteTime));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)

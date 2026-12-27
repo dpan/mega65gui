@@ -84,6 +84,9 @@
                         <Button Grid.Column="3" Content="Eject" Command="{Binding EjectLocalCommand}" Margin="4,0,0,0" ToolTip="Safely eject the card in this PC's reader"
                                 IsEnabled="{Binding LocalIsRemovable}"/>
                     </Grid>
+                    <CheckBox DockPanel.Dock="Top" Content="Show all files" IsChecked="{Binding ShowAllFiles, Mode=TwoWay}"
+                              Visibility="{Binding IsDownloadsFolder, Converter={StaticResource BoolToVisible}}" Margin="2,0,0,4"
+                              ToolTip="Show other files, including ZIP archives. Folders are always visible." />
                     <ListView x:Name="LocalList" ItemsSource="{Binding LocalItems}" SelectionMode="Extended" BorderThickness="0" Background="Transparent"
                               ItemContainerStyle="{StaticResource CompactRow}" AllowDrop="True"
                               MouseDoubleClick="LocalDoubleClick" PreviewMouseLeftButtonDown="DragStart" PreviewMouseMove="LocalDragMove" Drop="LocalDrop" DragOver="LocalDragOver">

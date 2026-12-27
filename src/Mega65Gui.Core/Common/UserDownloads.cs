@@ -5,6 +5,15 @@ namespace Mega65Gui.Core.Common;
 /// <summary>The user's download destination, independent of the application's package cache.</summary>
 public static class UserDownloads
 {
+    private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".d81", ".d64", ".d71", ".d80", ".d82", ".dnp", ".g64", ".g71", ".t64", ".tap", ".crt",
+        ".prg", ".p00", ".seq", ".reu", ".sid", ".mod", ".m65", ".c65", ".cor", ".bit", ".mcs",
+        ".rom", ".bin", ".hic", ".rdf", ".bdf", ".cfg", ".tcr", ".chr", ".bas", ".lst", ".asm"
+    };
+
+    public static bool IsRelated(string fileName) => Extensions.Contains(Path.GetExtension(fileName));
+
     public static string DefaultFolder()
     {
         if (OperatingSystem.IsWindows())
