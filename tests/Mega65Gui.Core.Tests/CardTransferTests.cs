@@ -63,7 +63,7 @@ public class CardTransferTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, "levels"));
         File.WriteAllText(Path.Combine(root, "game.prg"), "prg");
         File.WriteAllText(Path.Combine(root, "levels", "one.seq"), "level 1");
-        var hidden = Path.Combine(root, "desktop.ini");
+        var hidden = Path.Combine(root, OperatingSystem.IsWindows() ? "desktop.ini" : ".desktop.ini");
         File.WriteAllText(hidden, "explorer");
         File.SetAttributes(hidden, FileAttributes.Hidden | FileAttributes.System);
         return root;

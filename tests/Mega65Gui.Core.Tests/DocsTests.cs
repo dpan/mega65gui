@@ -4,10 +4,13 @@ namespace Mega65Gui.Core.Tests;
 
 public class DocsTests
 {
+    private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string file = "") =>
+        Path.GetDirectoryName(file)!;
+
     [Fact]
     public void ParityDocumentListsEveryCatalogFeature()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        var dir = new DirectoryInfo(SourceDirectory());
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Mega65Gui.slnx"))) dir = dir.Parent;
         Assert.NotNull(dir);
         var doc = File.ReadAllText(Path.Combine(dir.FullName, "docs", "M65CONNECT-PARITY.md"));
