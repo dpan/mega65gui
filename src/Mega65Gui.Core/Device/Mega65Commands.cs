@@ -247,12 +247,12 @@ public sealed class Mega65Commands(ToolInstallation tools, IProcessRunner runner
     }
 
     /// <summary>Opens an interactive mega65_ftp session (holds the port until disposed).</summary>
-    public async Task<FtpSession> OpenFtpSessionAsync(ConnectionTarget t, CancellationToken ct = default)
+    public async Task<FtpSession> OpenFtpSessionAsync(ConnectionTarget t, CancellationToken ct = default, IProgress<string>? log = null)
     {
         var (tool, args) = FtpArgs(t, await FtpSupportsYesAsync(ct));
         args.RemoveRange(args.Count - 2, 2); // no "-c exit": the session stays at the prompt
         var exe = tools.PathOf(tool) ?? throw new FileNotFoundException("mega65_ftp is not installed. Install the device tools first.");
-        return await FtpSession.StartAsync(exe, args, ct);
+        return await FtpSession.StartAsync(exe, args, ct, log);
     }
 
     private Task<ProcessResult> Run((string Tool, List<string> Args) cmd, TimeSpan timeout, CancellationToken ct, IProgress<string>? output = null)

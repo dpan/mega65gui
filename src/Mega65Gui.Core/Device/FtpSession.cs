@@ -42,9 +42,10 @@ public sealed partial class FtpSession : IAsyncDisposable
         _output = output;
     }
 
-    private FtpSession(Process process)
+    private FtpSession(Process process, IProgress<string>? log)
     {
         _process = process;
+        if (log != null) Log += log.Report;
         _input = process.StandardInput;
         _output = process.StandardOutput.BaseStream;
         process.ErrorDataReceived += (_, e) =>
@@ -58,7 +59,7 @@ public sealed partial class FtpSession : IAsyncDisposable
         process.BeginErrorReadLine();
     }
 
-    public static async Task<FtpSession> StartAsync(string exe, IReadOnlyList<string> args, CancellationToken ct = default)
+    public static async Task<FtpSession> StartAsync(string exe, IReadOnlyList<string> args, CancellationToken ct = default, IProgress<string>? log = null)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -71,7 +72,7 @@ public sealed partial class FtpSession : IAsyncDisposable
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
         var p = Process.Start(psi) ?? throw new IOException("mega65_ftp could not be started.");
-        var session = new FtpSession(p);
+        var session = new FtpSession(p, log);
         try
         {
             await session.WaitForPromptAsync(TimeSpan.FromSeconds(60), ct);
@@ -155,7 +156,8 @@ public sealed partial class FtpSession : IAsyncDisposable
             .ToList();
 
     public Task<FtpReply> ChangeDirectoryAsync(string name, CancellationToken ct = default) => ExecuteAsync($"cd {Quote(name)}", null, ct);
-    public Task<FtpReply> DownloadAsync(string remote, string localPath, CancellationToken ct = default) => ExecuteAsync($"get {Quote(remote)} {Quote(localPath)}", null, ct);
+    public Task<FtpReply> DownloadAsync(string remote, string localPath, CancellationToken ct = default, TimeSpan? timeout = null) =>
+        ExecuteAsync($"get {Quote(remote)} {Quote(localPath)}", timeout, ct);
     public Task<FtpReply> UploadAsync(string localPath, string remote, CancellationToken ct = default) => ExecuteAsync($"put {Quote(localPath)} {Quote(remote)}", null, ct);
     public Task<FtpReply> DeleteAsync(string remote, CancellationToken ct = default) => ExecuteAsync($"del {Quote(remote)}", null, ct);
     public Task<FtpReply> RenameAsync(string from, string to, CancellationToken ct = default) => ExecuteAsync($"rename {Quote(from)} {Quote(to)}", null, ct);

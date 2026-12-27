@@ -23,24 +23,24 @@ public sealed class RemoteSdSync(IRemoteCard card)
 
         var package = Directory.EnumerateFiles(packageRoot).Select(f => new FileInfo(f)).OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
         log?.Report("Listing the MEGA65's SD card");
-        var listing = await card.ListRootAsync(ct);
+        var backupDir = Path.Combine(backupRoot, $"sdcard-remote-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}");
+        var listing = await card.BackupMatchingAsync(package.Select(p => p.Name).ToList(), backupDir, log, ct);
+        ct.ThrowIfCancellationRequested();
         var files = listing.Where(e => !e.IsDirectory).ToList();
-
-        var existing = package.Where(p => files.Any(f => f.Matches(p.Name))).Select(p => p.Name).ToList();
-        var backupDir = Path.Combine(backupRoot, $"sdcard-remote-{DateTime.Now:yyyyMMdd-HHmmss}");
-        log?.Report($"Downloading {existing.Count} file(s) from the card to compare and back up");
-        await card.DownloadAsync(existing, backupDir, log, ct);
+        log?.Report("Comparing the downloaded files with the release");
 
         var items = new List<SyncItem>();
         foreach (var p in package)
         {
             var pkgHash = await Hashing.Sha256FileAsync(p.FullName, ct);
             var local = Path.Combine(backupDir, p.Name);
-            if (!existing.Contains(p.Name))
+            if (files.FirstOrDefault(e => e.Matches(p.Name)) is not { } entry)
             {
                 items.Add(new SyncItem(p.Name, SyncAction.Add, p.Length, null, pkgHash, null));
                 continue;
             }
+            if (!File.Exists(local) || new FileInfo(local).Length != entry.Size)
+                throw new IOException($"Incomplete backup of {p.Name}. Expected {entry.Size:N0} bytes. No changes proposed.");
             var cardHash = await Hashing.Sha256FileAsync(local, ct);
             items.Add(new SyncItem(p.Name, pkgHash == cardHash ? SyncAction.Unchanged : SyncAction.Replace,
                 p.Length, new FileInfo(local).Length, pkgHash, cardHash));

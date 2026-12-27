@@ -8,6 +8,9 @@ namespace Mega65Gui.Core.Sd;
 public sealed record RemoteEntry(string ShortName, string LongName, long Size, bool IsDirectory)
 {
     public string Name => LongName.Length > 0 ? LongName : ShortName;
+    internal static List<string> MatchingFiles(IReadOnlyList<string> names, IReadOnlyList<RemoteEntry> listing) =>
+        names.Where(name => listing.Any(entry => !entry.IsDirectory && entry.Matches(name))).ToList();
+
     public bool Matches(string fileName) =>
         string.Equals(ShortName, fileName, StringComparison.OrdinalIgnoreCase) || string.Equals(LongName, fileName, StringComparison.OrdinalIgnoreCase);
 }
@@ -19,6 +22,18 @@ public interface IRemoteCard
     Task<IReadOnlyList<RemoteEntry>> ListRootAsync(CancellationToken ct);
     /// <summary>Downloads root files into <paramref name="localDir"/> under the given names.</summary>
     Task DownloadAsync(IReadOnlyList<string> names, string localDir, IProgress<string>? log, CancellationToken ct);
+    /// <summary>List the root and back up matching files before any changes are proposed.</summary>
+    async Task<IReadOnlyList<RemoteEntry>> BackupMatchingAsync(IReadOnlyList<string> packageNames,
+        string directory, IProgress<string>? log, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var listing = await ListRootAsync(ct);
+        ct.ThrowIfCancellationRequested();
+        var names = RemoteEntry.MatchingFiles(packageNames, listing);
+        await DownloadAsync(names, directory, log, ct);
+        return listing;
+    }
+
     /// <summary>Uploads files from <paramref name="localDir"/> to the card root, replacing existing ones.</summary>
     Task UploadAsync(string localDir, IReadOnlyList<string> names, IProgress<string>? log, CancellationToken ct);
 }
@@ -47,6 +62,34 @@ public sealed partial class Mega65FtpCard(Mega65Commands commands, ConnectionTar
         if (!count.Success || !int.TryParse(count.Groups[1].Value, out var expected) ||
             entries.Count(e => !e.IsDirectory) != expected)
             throw new IOException("Incomplete SD card listing. File count does not match.");
+        return entries;
+    }
+
+    public async Task<IReadOnlyList<RemoteEntry>> BackupMatchingAsync(IReadOnlyList<string> packageNames,
+        string directory, IProgress<string>? log, CancellationToken ct)
+    {
+        // Exiting mega65_ftp resets the target. Keep the helper alive from dir through the last get.
+        ct.ThrowIfCancellationRequested();
+        await using var session = await commands.OpenFtpSessionAsync(target, ct, log);
+        var entries = await ReadDirectoryAsync(session, ct);
+        var names = RemoteEntry.MatchingFiles(packageNames, entries);
+        if (names.Count > 0) Directory.CreateDirectory(directory);
+        for (int i = 0; i < names.Count; i++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var name = names[i];
+            var path = Path.Combine(directory, name);
+            log?.Report($"Reading {i + 1} of {names.Count} · {name}");
+            try
+            {
+                var reply = await session.DownloadAsync(name, path, ct, TimeSpan.FromMinutes(1));
+                if (reply.Failed) throw new IOException($"Could not download {name}. " + string.Join(" ", reply.Errors));
+            }
+            catch (TimeoutException ex)
+            {
+                throw new IOException($"Timed out reading {name} ({i + 1} of {names.Count}).", ex);
+            }
+        }
         return entries;
     }
 
