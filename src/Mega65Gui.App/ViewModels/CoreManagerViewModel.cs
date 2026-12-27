@@ -747,13 +747,7 @@ public sealed partial class CoreManagerViewModel : PageViewModel
         await GuardAsync(async () =>
         {
             FilehostDetail = await services.Catalogue.GetDetailAsync(row.Core.File.FileId);
-            foreach (var v in await services.Catalogue.GetVersionsAsync(row.Core.File.FileId))
-            {
-                var vr = new VersionRow(v);
-                if (services.Downloads.TryGetCached(v.VersionId) is { } m) vr.CachedPath = services.Downloads.PathOf(m);
-                Versions.Add(vr);
-            }
-            SelectedVersion = Versions.FirstOrDefault(v => v.Row.IsActive) ?? Versions.FirstOrDefault();
+            SelectedVersion = await VersionRow.LoadAsync(services, row.Core.File.FileId, Versions);
             Status = "";
         }, "Loading versions…");
     }
@@ -765,11 +759,11 @@ public sealed partial class CoreManagerViewModel : PageViewModel
         return RunAsync($"Downloading {version.Row.FileName}", usesDevice: false, async ct =>
         {
             DownloadPercent = 0;
-            var progress = new Progress<DownloadProgress>(p => DownloadPercent = p.Total is > 0 ? 100.0 * p.Received / p.Total.Value : 0);
+            var progress = new Progress<DownloadProgress>(p => DownloadPercent = p.Percent);
             // Restricted files go through the same session-checked catalogue path as the File Host page.
             var manifest = await services.Downloads.DownloadAsync(version.Row, progress, ct);
             var path = services.Downloads.PathOf(manifest);
-            version.CachedPath = path;
+            version.LocalPath = path;
             AddLog($"Downloaded {manifest.FileName} ({manifest.Size:N0} bytes, SHA-256 {manifest.Sha256[..16]}…).");
             var origin = new CoreOrigin
             {

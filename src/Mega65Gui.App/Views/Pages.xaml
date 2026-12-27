@@ -226,7 +226,7 @@
                                         </StackPanel>
                                     </Button>
                                     <Button Content="Show in folder" Command="{Binding ShowInFolderCommand}" Margin="0,0,6,0"
-                                            Visibility="{Binding SelectedVersion.CachedPath, Converter={StaticResource NullToCollapsed}}"/>
+                                            Visibility="{Binding SelectedVersion.LocalPath, Converter={StaticResource NullToCollapsed}}"/>
                                     <Button Content="Open on website" Command="{Binding OpenOnWebsiteCommand}"/>
                                 </StackPanel>
                             </StackPanel>

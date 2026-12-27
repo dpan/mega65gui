@@ -9,7 +9,10 @@ namespace Mega65Gui.Core.Filehost;
 public sealed record DownloadManifest(string FileId, string VersionId, string FileName, long Size, string Sha256,
     string SourceUrl, string? ETag, DateTimeOffset DownloadedAt);
 
-public sealed record DownloadProgress(long Received, long? Total);
+public sealed record DownloadProgress(long Received, long? Total)
+{
+    public double Percent => Total is > 0 ? 100.0 * Received / Total.Value : 0;
+}
 
 public sealed class DownloadManager(HttpClient http, AppPaths paths)
 {
@@ -33,14 +36,34 @@ public sealed class DownloadManager(HttpClient http, AppPaths paths)
     {
         if (TryGetCached(version.VersionId) is { } cached && await VerifyAsync(cached, ct)) return cached;
 
-        var url = FilehostClient.ResolveDownloadUri(version) ?? throw new InvalidOperationException("Version has no download location.");
         var dir = FolderFor(version.VersionId);
         Directory.CreateDirectory(dir);
-        var safeName = SanitiseFileName(version.FileName);
-        var final = Path.Combine(dir, safeName);
-        var part = final + ".part";
+        var final = Path.Combine(dir, SanitiseFileName(version.FileName));
+        var manifest = await TransferAsync(version, final, final + ".part", true, true, progress, ct);
+        await File.WriteAllTextAsync(Path.Combine(dir, "manifest.json"), JsonSerializer.Serialize(manifest), ct);
+        return manifest;
+    }
 
-        long existing = File.Exists(part) ? new FileInfo(part).Length : 0;
+    /// <summary>Manual Filehost downloads go straight to the user's folder, without cache sidecars.</summary>
+    public async Task<DownloadManifest> DownloadToFolderAsync(FilehostVersionRow version, string directory,
+        bool overwrite, IProgress<DownloadProgress>? progress = null, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(directory);
+        var final = Path.Combine(directory, SanitiseFileName(version.FileName));
+        if (!overwrite && File.Exists(final)) throw new IOException($"File already exists: {final}");
+        var part = Path.Combine(directory, $".mega65-{Guid.NewGuid():N}.part");
+        try
+        {
+            return await TransferAsync(version, final, part, overwrite, false, progress, ct);
+        }
+        finally { File.Delete(part); }
+    }
+
+    private async Task<DownloadManifest> TransferAsync(FilehostVersionRow version, string final, string part,
+        bool overwrite, bool resume, IProgress<DownloadProgress>? progress, CancellationToken ct)
+    {
+        var url = FilehostClient.ResolveDownloadUri(version) ?? throw new InvalidOperationException("Version has no download location.");
+        long existing = resume && File.Exists(part) ? new FileInfo(part).Length : 0;
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         if (existing > 0) req.Headers.Range = new RangeHeaderValue(existing, null);
 
@@ -50,7 +73,7 @@ public sealed class DownloadManager(HttpClient http, AppPaths paths)
 
         long? total = resp.Content.Headers.ContentLength is { } len ? len + existing : version.SizeBytes;
         await using (var src = await resp.Content.ReadAsStreamAsync(ct))
-        await using (var dst = new FileStream(part, existing > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, true))
+        await using (var dst = new FileStream(part, existing > 0 ? FileMode.Append : resume ? FileMode.Create : FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, true))
         {
             var buffer = new byte[1 << 16];
             long received = existing;
@@ -69,12 +92,11 @@ public sealed class DownloadManager(HttpClient http, AppPaths paths)
             File.Delete(part);
             throw new InvalidDataException($"Downloaded {size:N0} bytes but the Filehost lists {expected:N0}.");
         }
-        File.Move(part, final, overwrite: true);
-
-        var manifest = new DownloadManifest(version.FileId, version.VersionId, safeName, size,
-            await Hashing.Sha256FileAsync(final, ct), url.ToString(), resp.Headers.ETag?.Tag, DateTimeOffset.Now);
-        await File.WriteAllTextAsync(Path.Combine(dir, "manifest.json"), JsonSerializer.Serialize(manifest), ct);
-        return manifest;
+        var hash = await Hashing.Sha256FileAsync(part, ct);
+        ct.ThrowIfCancellationRequested();
+        File.Move(part, final, overwrite);
+        return new DownloadManifest(version.FileId, version.VersionId, Path.GetFileName(final), size,
+            hash, url.ToString(), resp.Headers.ETag?.Tag, DateTimeOffset.Now);
     }
 
     public async Task<bool> VerifyAsync(DownloadManifest m, CancellationToken ct = default)
@@ -83,7 +105,7 @@ public sealed class DownloadManager(HttpClient http, AppPaths paths)
         return File.Exists(path) && string.Equals(await Hashing.Sha256FileAsync(path, ct), m.Sha256, StringComparison.Ordinal);
     }
 
-    internal static string SanitiseFileName(string name)
+    public static string SanitiseFileName(string name)
     {
         var clean = string.Concat(Path.GetFileName(name).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).TrimEnd('.', ' ');
         return string.IsNullOrEmpty(clean) ? "download.bin" : clean;

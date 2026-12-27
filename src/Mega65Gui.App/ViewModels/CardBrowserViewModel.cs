@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
 using Mega65Gui.App.Views;
 using Mega65Gui.Core.Cores;
+using Mega65Gui.Core.Common;
 using Mega65Gui.Core.Device;
 using Mega65Gui.Core.Sd;
 using Microsoft.Win32;
@@ -26,8 +27,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     public CardBrowserViewModel(AppServices services) : base("SD Card Browser", "\uE8B7")
     {
         this.services = services;
-        _localPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home
-            ? Path.Combine(home, "Downloads") : "C:\\";
+        _localPath = services.DownloadsFolder;
         services.FtpSessionChanged += () => Application.Current.Dispatcher.Invoke(() =>
         {
             IsOpen = services.HasFtpSession;
@@ -121,7 +121,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
     {
         if (item is null) return;
         if (item.IsDirectory) { LocalPath = item.FullPath; LoadLocal(); }
-        else Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{item.FullPath}\""));
+        else FileBrowser.Reveal(item.FullPath);
     }
 
     // ---------------- MEGA65 side ----------------
@@ -396,7 +396,7 @@ public sealed partial class CardBrowserViewModel : PageViewModel
         try
         {
             CardEjector.Eject(drive);
-            LocalPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            LocalPath = services.DownloadsFolder;
             SelectedDrive = null;
             LoadLocal();
             RefreshDrives();

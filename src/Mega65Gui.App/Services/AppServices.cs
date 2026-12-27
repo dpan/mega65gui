@@ -50,6 +50,7 @@ public sealed class AppServices
     private static string UserAgent => $"Mega65Gui/{AppReleaseCheck.Display(AppVersion)} (+https://github.com/freemchr/mega65gui)";
 
     public AppPaths Paths { get; }
+    public string DownloadsFolder { get; set; } = UserDownloads.DefaultFolder();
     public AppSettings Settings { get; }
     public HttpClient Http { get; }
     public FilehostClient Filehost { get; }

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net.Http;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Mega65Gui.App.Services;
@@ -12,7 +13,25 @@ public sealed partial class VersionRow(FilehostVersionRow row) : ObservableObjec
 {
     public FilehostVersionRow Row { get; } = row;
     public string Release => ReleaseInfo.TryParse(Row.FileName, Row.Comment)?.Release.ToString() ?? "";
-    [ObservableProperty] private string? _cachedPath;
+    [ObservableProperty] private string? _localPath;
+
+    public static async Task<VersionRow?> LoadAsync(AppServices services, string fileId,
+        ObservableCollection<VersionRow> versions, string? downloadsFolder = null)
+    {
+        foreach (var version in await services.Catalogue.GetVersionsAsync(fileId))
+        {
+            var row = new VersionRow(version);
+            if (downloadsFolder is not null)
+            {
+                var local = new FileInfo(Path.Combine(downloadsFolder, DownloadManager.SanitiseFileName(version.FileName)));
+                if (local.Exists && local.Length == version.SizeBytes) row.LocalPath = local.FullName;
+            }
+            if (row.LocalPath is null && services.Downloads.TryGetCached(version.VersionId) is { } cached)
+                row.LocalPath = services.Downloads.PathOf(cached);
+            versions.Add(row);
+        }
+        return versions.FirstOrDefault(v => v.Row.IsActive) ?? versions.FirstOrDefault();
+    }
 }
 
 public sealed record LinkedFile(string FileId, string Label, bool IsPublic);
@@ -147,13 +166,7 @@ public sealed partial class CatalogueViewModel : PageViewModel
                     : "This file is not public. Sign in with your Filehost account to check access.";
                 return;
             }
-            foreach (var v in await services.Catalogue.GetVersionsAsync(fileId))
-            {
-                var row = new VersionRow(v);
-                if (services.Downloads.TryGetCached(v.VersionId) is { } m) row.CachedPath = services.Downloads.PathOf(m);
-                Versions.Add(row);
-            }
-            SelectedVersion = Versions.FirstOrDefault(v => v.Row.IsActive) ?? Versions.FirstOrDefault();
+            SelectedVersion = await VersionRow.LoadAsync(services, fileId, Versions, services.DownloadsFolder);
             Status = "";
         }, "Loading details…");
     }
@@ -162,17 +175,26 @@ public sealed partial class CatalogueViewModel : PageViewModel
     private Task DownloadAsync() => GuardAsync(async () =>
     {
         if (SelectedVersion is not { } v) return;
-        var progress = new Progress<DownloadProgress>(p => DownloadPercent = p.Total is > 0 ? 100.0 * p.Received / p.Total.Value : 0);
-        var m = await services.Downloads.DownloadAsync(v.Row, progress);
-        v.CachedPath = services.Downloads.PathOf(m);
-        Status = $"Downloaded {m.FileName} ({m.Size:N0} bytes), SHA-256 {m.Sha256}";
+        var progress = new Progress<DownloadProgress>(p => DownloadPercent = p.Percent);
+        var path = Path.Combine(services.DownloadsFolder, DownloadManager.SanitiseFileName(v.Row.FileName));
+        var overwrite = File.Exists(path);
+        if (overwrite && MessageBox.Show(Application.Current.MainWindow, $"Replace the existing file?\n\n{path}",
+            "Download", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            Status = "Download cancelled. Existing file kept.";
+            return;
+        }
+        DownloadPercent = 0;
+        var m = await services.Downloads.DownloadToFolderAsync(v.Row, services.DownloadsFolder, overwrite, progress);
+        v.LocalPath = path;
+        Status = $"Downloaded {path} ({m.Size:N0} bytes).";
     }, "Downloading…");
 
     [RelayCommand]
     private void ShowInFolder()
     {
-        if (SelectedVersion?.CachedPath is { } p && File.Exists(p))
-            Process.Start("explorer.exe", $"/select,\"{p}\"");
+        if (SelectedVersion?.LocalPath is { } p && File.Exists(p))
+            FileBrowser.Reveal(p);
     }
 
     [RelayCommand]
