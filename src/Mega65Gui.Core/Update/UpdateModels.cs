@@ -4,7 +4,7 @@ using Mega65Gui.Core.Sd;
 
 namespace Mega65Gui.Core.Update;
 
-public enum StepStatus { Pending, Running, Done, Skipped, NeedsUser, Failed }
+public enum StepStatus { Pending, Running, Done, Skipped, NeedsUser, Failed, Cancelled }
 
 public sealed record StepRecord(int Number, string Title, StepStatus Status, string Detail);
 

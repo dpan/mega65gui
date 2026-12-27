@@ -97,6 +97,27 @@ public sealed class UpdateEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task CancelDuringComparisonLeavesNoRunningStepsInReport()
+    {
+        SeedCard();
+        var card = new RemoteCardTests.FolderCard(Card);
+        var device = DeviceState.Unknown with { Model = HardwareModel.R6 };
+        var (engine, _) = Create(device, remoteCard: card);
+        using var cts = new CancellationTokenSource();
+        engine.StepChanged += step =>
+        {
+            if (step is { Number: 6, Status: StepStatus.Running }) cts.Cancel();
+        };
+
+        var report = await engine.RunAsync(new UpdateOptions("", ConnectionTarget.Serial("test"), CardInDevice: true), ct: cts.Token);
+
+        Assert.Equal(StepStatus.Cancelled, report.Steps.Single(s => s.Number == 6).Status);
+        Assert.DoesNotContain(report.Steps, s => s.Status == StepStatus.Running);
+        Assert.DoesNotContain("| Running |", File.ReadAllText(report.Steps.Single(s => s.Number == 12).Detail));
+        Assert.Equal(0, card.Uploads);
+    }
+
+    [Fact]
     public async Task UpdatesTheCardInsideTheMega65()
     {
         SeedCard();

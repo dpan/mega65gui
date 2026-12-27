@@ -53,12 +53,12 @@ public sealed class UpdateEngine(
         }
         catch (OperationCanceledException)
         {
+            FinishActiveSteps(StepStatus.Cancelled, "Cancelled by user.");
             _report.Outcome ??= "Cancelled by user.";
         }
-        catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException or TimeoutException or InvalidOperationException or UnauthorizedAccessException)
         {
-            var current = _report.Steps.LastOrDefault(s => s.Status == StepStatus.Running);
-            if (current is not null) Set(current.Number, StepStatus.Failed, e.Message);
+            FinishActiveSteps(StepStatus.Failed, e.Message);
             _report.Outcome = $"Stopped: {e.Message}";
         }
         finally
@@ -409,6 +409,12 @@ public sealed class UpdateEngine(
             : "The official tools cannot flash this model from a PC, so this step must be done on the machine.")}
         See the Filehost article "How to flash a core (Release 0.96 and later)".
         """;
+
+    private void FinishActiveSteps(StepStatus status, string detail)
+    {
+        foreach (var step in _report.Steps.Where(s => s.Status == StepStatus.Running).ToArray())
+            Set(step.Number, status, detail);
+    }
 
     private void Set(int n, StepStatus status, string detail)
     {
