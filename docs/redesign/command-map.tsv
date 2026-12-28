@@ -1,0 +1,174 @@
+Original binding	Destination	Feature
+AboutView.CheckNow	Help / About	App updates and credits
+AboutView.Open	Help / About	App updates and credits
+AboutView.OpenReportProblem	Help / Report a problem	Report a problem
+CardBrowserView.BrowseLocal	Files / Browse	Browse locations
+CardBrowserView.CardInfo	Files / Browse	SD card details
+CardBrowserView.CloseCard	Shared / Target	Target selection
+CardBrowserView.Delete	Files / Browse	Manage folders and files
+CardBrowserView.DownloadSelected	Files / Browse	Transfer files
+CardBrowserView.EjectLocal	Shared / Target	Target selection
+CardBrowserView.Info	Files / Fragmentation	Check fragmentation
+CardBrowserView.LocalRefresh	Files / Browse	Browse locations
+CardBrowserView.LocalUp	Files / Browse	Browse locations
+CardBrowserView.Mount	Files / Browse	Mount D81 from card
+CardBrowserView.NewFolder	Files / Browse	Manage folders and files
+CardBrowserView.OpenCard	Files / Browse	Browse locations
+CardBrowserView.OpenDevice	Shared / Target	Target selection
+CardBrowserView.OpenSdSync	Files / Sync to SD card	Compare a folder or archive
+CardBrowserView.RefreshDrives	Shared / Target	Target selection
+CardBrowserView.RemoteRefresh	Files / Browse	Browse locations
+CardBrowserView.RemoteUp	Files / Browse	Browse locations
+CardBrowserView.Rename	Files / Browse	Manage folders and files
+CardBrowserView.StopTransfer	Files / Browse	Transfer files
+CardBrowserView.Upload	Files / Browse	Transfer files
+CatalogueView.Download	Filehost / Browse	Browse Filehost
+CatalogueView.OpenLinked	Filehost / Browse	Browse Filehost
+CatalogueView.OpenOnWebsite	Filehost / Browse	Browse Filehost
+CatalogueView.Refresh	Filehost / Browse	Browse Filehost
+CatalogueView.ShowInFolder	Filehost / Browse	Browse Filehost
+CoreManagerView.BootSlot	Device / Control	Boot from slot
+CoreManagerView.BrowseSdCard	Shared / Target	Target selection
+CoreManagerView.Cancel	Files / Core library	Core library
+CoreManagerView.ChooseArtwork	Files / Core library	Core library
+CoreManagerView.ClearArtwork	Files / Core library	Core library
+CoreManagerView.Connect	Shared / Target	Target selection
+CoreManagerView.CopySdFiles	Files / Core library	Copy core to SD card
+CoreManagerView.Download	Filehost / Browse	Core filter
+CoreManagerView.EjectCard	Shared / Target	Target selection
+CoreManagerView.Export	Files / Core library	Core library
+CoreManagerView.HideFlashSteps	Files / Core library	Copy core to SD card
+CoreManagerView.ImportFiles	Files / Core library	Core library
+CoreManagerView.ImportFromCard	Files / Core library	Import cores from the SD card
+CoreManagerView.InstallTools	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+CoreManagerView.OpenDevice	Shared / Target	Target selection
+CoreManagerView.OpenOnWebsite	Filehost / Browse	Core filter
+CoreManagerView.RefreshCard	Files / Core library	Import cores from the SD card
+CoreManagerView.RefreshFilehost	Filehost / Browse	Core filter
+CoreManagerView.RefreshPorts	Shared / Target	Target selection
+CoreManagerView.Remove	Files / Core library	Core library
+CoreManagerView.RunCore	Files / Core library	Run temporary core
+CoreManagerView.SaveDetails	Files / Core library	Core library
+CoreManagerView.SaveSlotNote	Device / Control	Personal slot label
+CoreManagerView.ShowFlashSteps	Files / Core library	Copy core to SD card
+CoreManagerView.ShowInFolder	Files / Core library	Core library
+CoreManagerView.Stage	Files / Core library	Copy core to SD card
+CoreManagerView.ToggleFavorite	Files / Core library	Core library
+DeviceView.BootSlot	Device / Control	Boot from slot
+DeviceView.BrowseAutoload	Tools / PRG autoload	Auto-load changed programs
+DeviceView.ChooseVirtualD81	Tools / Virtual drive 8	Mount local D81
+DeviceView.ClearOutput	Shared / Activity	Activity
+DeviceView.ConnectEthernet	Shared / Target	Target selection
+DeviceView.ConnectSerial	Shared / Target	Target selection
+DeviceView.DiscoverEthernet	Shared / Target	Target selection
+DeviceView.Go64NoReset	Device / Control	Switch mode without reset
+DeviceView.Go65NoReset	Device / Control	Switch mode without reset
+DeviceView.GoC64	Device / Control	Restart
+DeviceView.GoMega65	Device / Control	Restart
+DeviceView.HideScreenshot	Device / Control	Take screenshot
+DeviceView.InstallTools	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+DeviceView.LoadBit	Files / Core library	Run temporary core
+DeviceView.LoadHickup	Files / Browse	Load temporary HICKUP
+DeviceView.LoadRom	Files / Browse	Try ROM until power off
+DeviceView.OpenBasic	Files / BASIC editor	Edit BASIC files
+DeviceView.OpenScreenshot	Device / Control	Take screenshot
+DeviceView.RefreshPorts	Shared / Target	Target selection
+DeviceView.Reset	Device / Control	Restart
+DeviceView.RunSdCommand	Files / SD commands	Run SD card commands
+DeviceView.RunUnitTest	Device / Tests	Run unit tests
+DeviceView.SaveBasic	Files / BASIC editor	Edit BASIC files
+DeviceView.SaveOutput	Shared / Activity	Activity
+DeviceView.Screenshot	Device / Control	Take screenshot
+DeviceView.SelfTest	Device / Tests	Run hardware self-test
+DeviceView.SendPrg	Files / Browse	Load program
+DeviceView.SendSid	Files / Browse	Play SID
+DeviceView.ServeDisk	Tools / Virtual drive 8	Mount local D81
+DeviceView.SetNtsc	Device / Control	Set video standard
+DeviceView.SetPal	Device / Control	Set video standard
+DeviceView.StopServingDisk	Tools / Virtual drive 8	Mount local D81
+DeviceView.TypeBasic	Files / BASIC editor	Type into MEGA65
+DeviceView.TypeBasicText	Files / BASIC editor	Type into MEGA65
+MainWindow.CloseToast	Shared / Activity	Activity
+MainWindow.InstallTools	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+MainWindow.OpenDevice	Shared / Target	Target selection
+MainWindow.OpenNewVersion	Help / About	App updates and credits
+MainWindow.OpenReportProblem	Help / Report a problem	Report a problem
+MainWindow.OpenTools	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+MainWindow.SignIn	Shared / Filehost account	Manage Filehost sign-in
+MainWindow.SignOut	Shared / Filehost account	Manage Filehost sign-in
+MyUploadsView.AddAllTags	Filehost / My uploads	Publish files and versions
+MyUploadsView.AddPreviews	Filehost / My uploads	Publish files and versions
+MyUploadsView.AddTag	Filehost / My uploads	Publish files and versions
+MyUploadsView.AddVideoLink	Filehost / My uploads	Publish files and versions
+MyUploadsView.BrowseFile	Filehost / My uploads	Publish files and versions
+MyUploadsView.ChangeTask	Filehost / My uploads	Publish files and versions
+MyUploadsView.DeletePreview	Filehost / My uploads	Publish files and versions
+MyUploadsView.FillFromGitHub	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.NewFile	Filehost / My uploads	Publish files and versions
+MyUploadsView.OpenOnWebsite	Filehost / My uploads	Publish files and versions
+MyUploadsView.OpenPreview	Filehost / My uploads	Publish files and versions
+MyUploadsView.Refresh	Filehost / My uploads	Publish files and versions
+MyUploadsView.RemoveGitHubToken	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.RemoveLink	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.SaveDetails	Filehost / My uploads	Publish files and versions
+MyUploadsView.SaveLink	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.SetGitHubToken	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.SignIn	Shared / Filehost account	Manage Filehost sign-in
+MyUploadsView.StartEditDetails	Filehost / My uploads	Publish files and versions
+MyUploadsView.StartNewVersion	Filehost / My uploads	Publish files and versions
+MyUploadsView.SuggestTags	Filehost / My uploads	Publish files and versions
+MyUploadsView.SyncAll	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.SyncSelected	Filehost / My uploads	Use GitHub releases as upload sources
+MyUploadsView.UploadNewFile	Filehost / My uploads	Publish files and versions
+MyUploadsView.UploadVersion	Filehost / My uploads	Publish files and versions
+SdSyncView.Apply	Files / Sync to SD card	Compare a folder or archive
+SdSyncView.BrowsePackageFile	Files / Sync to SD card	Compare a folder or archive
+SdSyncView.BrowsePackageFolder	Files / Sync to SD card	Compare a folder or archive
+SdSyncView.BrowseSdCard	Shared / Target	Target selection
+SdSyncView.CheckFragmentation	Files / Fragmentation	Check fragmentation
+SdSyncView.Compare	Files / Sync to SD card	Compare a folder or archive
+SdSyncView.EjectCard	Shared / Target	Target selection
+TerminalView.Clear	Device / Monitor	Monitor commands
+TerminalView.Continue	Device / Monitor	Memory and breakpoints
+TerminalView.Disconnect	Device / Monitor	Monitor commands
+TerminalView.DumpMemory	Device / Monitor	Memory and breakpoints
+TerminalView.Open	Device / Monitor	Monitor commands
+TerminalView.PressKey	Device / Keyboard	Keyboard
+TerminalView.Quick	Device / Monitor	Monitor commands
+TerminalView.SaveTranscript	Device / Monitor	Monitor commands
+TerminalView.Send	Device / Monitor	Monitor commands
+TerminalView.SetBreakpoint	Device / Monitor	Memory and breakpoints
+ToolsPageView.AddFiles	Files / D81 editor	D81 editor
+ToolsPageView.ApplyPatch	Tools / ROM patches	ROM patches
+ToolsPageView.BuildCore	Tools / Core files	Core files
+ToolsPageView.ChooseCoreBit	Tools / Core files	Core files
+ToolsPageView.ChoosePatchBase	Tools / ROM patches	ROM patches
+ToolsPageView.ChoosePatchChanged	Tools / ROM patches	ROM patches
+ToolsPageView.ChoosePatchOriginal	Tools / ROM patches	ROM patches
+ToolsPageView.CopyFromDisk	Files / D81 editor	D81 editor
+ToolsPageView.CreatePatch	Tools / ROM patches	ROM patches
+ToolsPageView.DeleteFiles	Files / D81 editor	D81 editor
+ToolsPageView.ExtractFiles	Files / D81 editor	D81 editor
+ToolsPageView.LoadPreset	Tools / ROM editor	ROM editor
+ToolsPageView.MakeMcs	Tools / Core files	Core files
+ToolsPageView.NewDisk	Files / D81 editor	D81 editor
+ToolsPageView.OpenDisk	Files / D81 editor	D81 editor
+ToolsPageView.OpenPatch	Tools / ROM patches	ROM patches
+ToolsPageView.OpenRom	Tools / ROM editor	ROM editor
+ToolsPageView.RenameFile	Files / D81 editor	D81 editor
+ToolsPageView.SaveBitFromCore	Tools / Core files	Core files
+ToolsPageView.SaveDisk	Files / D81 editor	D81 editor
+ToolsPageView.SavePreset	Tools / ROM editor	ROM editor
+ToolsPageView.SaveRom	Tools / ROM editor	ROM editor
+ToolsPageView.VerifyCore	Tools / Core files	Core files
+ToolsView.InstallDevelopment	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+ToolsView.InstallRelease	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+ToolsView.OpenFolder	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+ToolsView.UseFolder	Tools / MEGA65 CLI tools	MEGA65 CLI tools
+UpdateView.BrowseSdCard	Shared / Target	Target selection
+UpdateView.Cancel	System Update	Compare a release
+UpdateView.Connect	Shared / Target	Target selection
+UpdateView.EjectCard	Shared / Target	Target selection
+UpdateView.OpenReport	Shared / Activity	System update reports
+UpdateView.RefreshPorts	Shared / Target	Target selection
+UpdateView.Run	System Update	Check for updates
